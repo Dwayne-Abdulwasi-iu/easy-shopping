@@ -1,3 +1,28 @@
+/* Dashboard order product image and info styles */
+.order-product-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.order-product-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  display: block;
+}
+
+.order-product-img.no-image {
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 12px;
+}
 /* Admin Products Page Styles */
 .admin-products-add-btn {
   display: flex;
@@ -10921,6 +10946,9 @@ body{
   text-transform: capitalize;
 }
 
+.dashboard-content .payment-status.paid {
+  color: #000 !important;
+}
 .payment-status.paid {
   color: #22c55e;
 }

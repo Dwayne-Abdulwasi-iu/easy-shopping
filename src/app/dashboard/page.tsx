@@ -29,6 +29,7 @@ interface Order {
     quantity: number
     price: number
     unitPrice: number
+    image?: string
   }>
   shippingAddress: {
     street: string
@@ -734,7 +735,7 @@ export default function DashboardPage() {
                           </span>
                         </div>
                         <div className="order-preview-body">
-                          <span className="order-items-count">{order.items.length} item(s)</span>
+                          <span className="order-items-count" style={{ color: '#000' }}>{order.items.length} item(s)</span>
                           <span className="order-total">{order.currencySymbol}{order.total.toFixed(2)}</span>
                         </div>
                         <div className="order-preview-footer">
@@ -835,7 +836,14 @@ export default function DashboardPage() {
                       <div className="order-items-list">
                         {selectedOrder.items.map((item, idx) => (
                           <div key={idx} className="order-item-row">
-                            <div className="item-info">
+                            <div className="item-info order-product-info">
+                              {item.image ? (
+                                <a href={`/products/${item.productId}`} target="_blank" rel="noopener noreferrer">
+                                  <img src={item.image} alt={item.productName} className="order-product-img" />
+                                </a>
+                              ) : (
+                                <div className="order-product-img no-image">No Image</div>
+                              )}
                               <span className="item-name">{item.productName}</span>
                               <span className="item-qty">Qty: {item.quantity}</span>
                             </div>

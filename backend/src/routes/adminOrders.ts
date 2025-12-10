@@ -118,9 +118,6 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
       const pid = item.product ? item.product.toString() : '';
       const prod = productMap[pid];
       const productImage = prod?.image || PLACEHOLDER_IMAGE;
-      
-      console.log(`Item: ${item.productName}, ProductID: ${pid}, Found: ${!!prod}, Image: ${productImage?.substring(0, 50)}...`);
-      
       return {
         productName: item.productName,
         quantity: item.quantity,
@@ -132,10 +129,38 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
         searchUrls: generateSearchUrls(item.productName)
       };
     });
-    
+    // Map user info for frontend, fallback to ObjectId or 'Unknown'
+    let user = null;
+    const populatedUser = orderObj.user && typeof orderObj.user === 'object' ? (orderObj.user as any) : null;
+    if (populatedUser && populatedUser.email) {
+      user = {
+        firstName: populatedUser.firstName || '',
+        lastName: populatedUser.lastName || '',
+        email: populatedUser.email || '',
+        profileImage: populatedUser.profileImage || null
+      };
+    } else if (orderObj.user) {
+      // If not populated, show ObjectId as fallback
+      user = {
+        firstName: '',
+        lastName: '',
+        email: orderObj.user.toString(),
+        profileImage: null
+      };
+    } else {
+      user = {
+        firstName: '',
+        lastName: '',
+        email: 'Unknown',
+        profileImage: null
+      };
+    }
+    // Debug log
+    console.log('Order user field:', orderObj.user, 'Mapped user:', user);
     return {
       ...orderObj,
-      items: itemsWithImages
+      items: itemsWithImages,
+      user
     };
   });
 

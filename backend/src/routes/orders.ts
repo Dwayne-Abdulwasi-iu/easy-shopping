@@ -14,7 +14,8 @@ const router = Router();
 router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const orders = await Order.find({ user: req.user?.id })
     .sort({ createdAt: -1 })
-    .populate('items.product');
+    .populate('items.product')
+    .populate('user', 'firstName lastName email profileImage');
 
   res.json({
     orders: orders.map(order => ({
@@ -26,15 +27,34 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
       status: order.status,
       paymentStatus: order.paymentStatus,
       paymentMethod: order.paymentMethod,
-      items: order.items.map(item => ({
-        productId: item.product.toString(),
-        productName: item.productName,
-        quantity: item.quantity,
-        price: item.price,
-        unitPrice: item.price
-      })),
+      items: order.items.map(item => {
+        let image = '';
+        let productId = '';
+        if (item.product && typeof item.product === 'object' && 'image' in item.product && '_id' in item.product) {
+          image = (item.product as any).image || '';
+          productId = (item.product as any)._id.toString();
+        } else {
+          productId = item.product.toString();
+        }
+        return {
+          productId,
+          productName: item.productName,
+          quantity: item.quantity,
+          price: item.price,
+          unitPrice: item.price,
+          image
+        };
+      }),
       shippingAddress: order.shippingAddress,
-      createdAt: order.createdAt
+      createdAt: order.createdAt,
+      user: (order.user && typeof order.user === 'object' && (order.user as any).email)
+        ? {
+            firstName: (order.user as any).firstName || '',
+            lastName: (order.user as any).lastName || '',
+            email: (order.user as any).email || '',
+            profileImage: (order.user as any).profileImage || null
+          }
+        : null
     }))
   });
 }));
