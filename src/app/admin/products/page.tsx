@@ -132,6 +132,10 @@ export default function AdminProductsPage() {
     closeModals({ resetForm: false })
   }
 
+  const handleDeleteModalOverlayClick = () => {
+    closeModals()
+  }
+
   async function handleAddProduct(e: React.FormEvent) {
     e.preventDefault()
     setModalLoading(true)
@@ -524,7 +528,7 @@ export default function AdminProductsPage() {
 
       {/* Delete Product Modal */}
       {showDeleteModal && selectedProduct && (
-        <div className="modal-overlay" onClick={closeModals}>
+        <div className="modal-overlay" onClick={handleDeleteModalOverlayClick}>
           <div className="delete-modal" onClick={e => e.stopPropagation()}>
             <div className="delete-icon">
               <Trash2 size={32} />
@@ -533,7 +537,7 @@ export default function AdminProductsPage() {
             <p>Are you sure you want to delete <strong>{selectedProduct.name}</strong>?</p>
             <p className="delete-warning">This action cannot be undone.</p>
             <div className="delete-actions">
-              <button className="btn btn-outline" onClick={closeModals}>Cancel</button>
+              <button className="btn btn-outline" onClick={handleDeleteModalOverlayClick}>Cancel</button>
               <button className="btn btn-danger" onClick={handleDeleteProduct} disabled={modalLoading}>
                 {modalLoading ? 'Deleting...' : 'Delete Product'}
               </button>
