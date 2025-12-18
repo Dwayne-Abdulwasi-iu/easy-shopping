@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { ShoppingBag, Globe, Sparkles, Truck, Shield, Star, ChevronRight, ArrowRight } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import MobileNav from '../components/MobileNav'
 
 interface CurrencyInfo {
   userCurrency: string
@@ -21,7 +22,7 @@ export default function HomePage() {
 
   const fetchCurrencyInfo = async () => {
     try {
-      const geoResponse = await fetch('https://ipapi.co/json/')
+      const geoResponse = await fetch('http://localhost:5000/api/geo/country')
       const geoData = await geoResponse.json()
       const country = geoData.country_code || 'US'
 
@@ -59,7 +60,9 @@ export default function HomePage() {
                 <div className="tag">Global marketplace</div>
               </div>
             </div>
-            <div className="nav-links">
+            
+            {/* Desktop Navigation */}
+            <div className="nav-links desktop-nav">
               <Link href="/products">Products</Link>
               <Link href="/checkout">Cart</Link>
               {!isLoading && user ? (
@@ -73,6 +76,11 @@ export default function HomePage() {
                   <Link href="/register" className="btn btn-primary btn-glow">Sign Up</Link>
                 </>
               )}
+            </div>
+
+            {/* Mobile Navigation */}
+            <div className="mobile-nav-container">
+              <MobileNav user={user} onLogout={logout} />
             </div>
           </div>
         </div>

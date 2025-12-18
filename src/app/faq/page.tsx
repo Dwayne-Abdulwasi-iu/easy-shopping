@@ -295,11 +295,27 @@ export default function FAQPage() {
 
       <footer className="help-footer">
         <div className="help-footer-content">
-          <p>&copy; 2025 Easy Shopping. All rights reserved.</p>
-          <div className="footer-links">
-            <Link href="/help">Help Center</Link>
-            <Link href="/contact">Contact</Link>
+          <div className="footer-brand">
+            <span className="logo-gradient">Easy Shopping</span>
+            <p>Your trusted global marketplace for premium products at unbeatable prices.</p>
+          </div>
+          <div className="footer-section">
+            <h4>Quick Links</h4>
+            <Link href="/products">Products</Link>
+            <Link href="/checkout">Cart</Link>
+            <Link href="/dashboard">Dashboard</Link>
             <Link href="/">Home</Link>
+          </div>
+          <div className="footer-section">
+            <h4>Support</h4>
+            <Link href="/help">Help Center</Link>
+            <Link href="/contact">Contact Us</Link>
+            <Link href="/faq">FAQs</Link>
+            <Link href="/terms">Terms of Service</Link>
+          </div>
+          <div className="footer-bottom">
+            <p>&copy; 2025 Easy Shopping. All rights reserved.</p>
+            <p>Global marketplace with regional restrictions.</p>
           </div>
         </div>
       </footer>

@@ -1,7 +1,47 @@
+
 import express from 'express';
 import { Product } from '../models/Product';
+import { uploadProductMedia } from '../middleware/upload';
 
 const router = express.Router();
+
+// GET /api/admin/products/:id - return a single product
+router.get('/:id', async (req, res) => {
+  try {
+    const user = verifyAdmin(req);
+    if (!user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const { id } = req.params;
+    const product = await Product.findById(id);
+    if (!product) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+    res.json({
+      product: {
+        id: product._id.toString(),
+        name: product.name,
+        description: product.description,
+        price: product.price,
+        image: product.image,
+        imageUrl: product.image,
+        images: product.images || [],
+        videos: product.videos || [],
+        category: product.category,
+        stock: product.stock,
+        stockQuantity: product.stock,
+        inStock: product.stock > 0,
+        isActive: true,
+        rating: product.rating,
+        reviews: product.reviews,
+        featured: product.featured
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching product:', error);
+    res.status(500).json({ error: 'Failed to fetch product' });
+  }
+});
 
 // Helper function to verify admin token
 const verifyAdmin = (req: express.Request): any => {
@@ -39,6 +79,8 @@ router.get('/', async (req, res) => {
         price: p.price,
         image: p.image,
         imageUrl: p.image,
+        images: p.images || [],
+        videos: p.videos || [],
         category: p.category,
         stock: p.stock,
         stockQuantity: p.stock,
@@ -56,7 +98,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/admin/products - create a new product
-router.post('/', async (req, res) => {
+router.post('/', uploadProductMedia, async (req, res) => {
   try {
     const user = verifyAdmin(req);
     if (!user) {
@@ -69,13 +111,30 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Name and price are required' });
     }
 
+    // Handle uploaded files
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+    const imageFiles = files?.images || [];
+    const videoFiles = files?.videos || [];
+
+    // Create arrays of file paths
+    const imagePaths = imageFiles.map(file => `/uploads/products/${file.filename}`);
+    const videoPaths = videoFiles.map(file => `/uploads/products/${file.filename}`);
+
+    // Use first uploaded image as main image, fallback to provided URL or placeholder
+    let mainImage = image || imageUrl || 'https://via.placeholder.com/400';
+    if (imagePaths.length > 0) {
+      mainImage = imagePaths[0];
+    }
+
     const newProduct = new Product({
       name,
       description: description || '',
       price: parseFloat(price),
       category: category || 'Other',
       stock: parseInt(stock || stockQuantity) || 0,
-      image: image || imageUrl || 'https://via.placeholder.com/400',
+      image: mainImage,
+      images: imagePaths,
+      videos: videoPaths,
       rating: 0,
       reviews: 0,
       featured: featured || false
@@ -91,6 +150,8 @@ router.post('/', async (req, res) => {
         description: newProduct.description,
         price: newProduct.price,
         image: newProduct.image,
+        images: newProduct.images,
+        videos: newProduct.videos,
         category: newProduct.category,
         stock: newProduct.stock,
         featured: newProduct.featured
@@ -103,7 +164,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/admin/products/:id - update a product
-router.put('/:id', async (req, res) => {
+router.put('/:id', uploadProductMedia, async (req, res) => {
   try {
     const user = verifyAdmin(req);
     if (!user) {
@@ -119,6 +180,11 @@ router.put('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Product not found' });
     }
 
+    // Handle uploaded files
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+    const imageFiles = files?.images || [];
+    const videoFiles = files?.videos || [];
+
     // Update fields
     if (name) product.name = name;
     if (description !== undefined) product.description = description;
@@ -130,6 +196,22 @@ router.put('/:id', async (req, res) => {
     if (imageUrl) product.image = imageUrl;
     if (featured !== undefined) product.featured = featured;
 
+    // Update images and videos if new files uploaded
+    if (imageFiles.length > 0) {
+      const newImagePaths = imageFiles.map(file => `/uploads/products/${file.filename}`);
+      product.images = [...(product.images || []), ...newImagePaths];
+      
+      // Update main image if new images uploaded and no specific image provided
+      if (!image && !imageUrl) {
+        product.image = newImagePaths[0];
+      }
+    }
+
+    if (videoFiles.length > 0) {
+      const newVideoPaths = videoFiles.map(file => `/uploads/products/${file.filename}`);
+      product.videos = [...(product.videos || []), ...newVideoPaths];
+    }
+
     await product.save();
 
     res.json({
@@ -140,6 +222,8 @@ router.put('/:id', async (req, res) => {
         description: product.description,
         price: product.price,
         image: product.image,
+        images: product.images,
+        videos: product.videos,
         category: product.category,
         stock: product.stock,
         featured: product.featured

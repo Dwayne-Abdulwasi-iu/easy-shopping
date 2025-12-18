@@ -116,6 +116,7 @@ export default function AdminUsersPage() {
   const [loadingUserDetails, setLoadingUserDetails] = useState(false)
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set())
   const [userSearchQuery, setUserSearchQuery] = useState('')
+  const [expandedMobileUser, setExpandedMobileUser] = useState<string | null>(null)
   
   // Toast notifications
   const [toasts, setToasts] = useState<Toast[]>([])
@@ -204,6 +205,22 @@ export default function AdminUsersPage() {
       return newSet
     })
   }
+
+  const toggleAllOrders = () => {
+    if (selectedUser?.orders) {
+      const allOrderIds = selectedUser.orders.map(o => o.id)
+      const allExpanded = allOrderIds.every(id => expandedOrders.has(id))
+      if (allExpanded) {
+        setExpandedOrders(new Set())
+      } else {
+        setExpandedOrders(new Set(allOrderIds))
+      }
+    }
+  }
+
+  const areAllOrdersExpanded = selectedUser?.orders?.length 
+    ? selectedUser.orders.every(o => expandedOrders.has(o.id))
+    : false
 
   const fetchUsers = async () => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
@@ -332,6 +349,34 @@ export default function AdminUsersPage() {
     }
     setLoadingUserDetails(false)
   }
+
+  // Body scroll lock effect for modal
+  useEffect(() => {
+    if (selectedUser) {
+      // Lock body scroll when modal is open
+      document.body.classList.add('modal-open')
+      document.body.style.overflow = 'hidden'
+      document.body.style.position = 'fixed'
+      document.body.style.width = '100%'
+      document.body.style.height = '100%'
+    } else {
+      // Restore body scroll when modal is closed
+      document.body.classList.remove('modal-open')
+      document.body.style.overflow = ''
+      document.body.style.position = ''
+      document.body.style.width = ''
+      document.body.style.height = ''
+    }
+
+    // Cleanup on unmount
+    return () => {
+      document.body.classList.remove('modal-open')
+      document.body.style.overflow = ''
+      document.body.style.position = ''
+      document.body.style.width = ''
+      document.body.style.height = ''
+    }
+  }, [selectedUser])
 
   const handleUserClick = (user: User) => {
     setExpandedOrders(new Set()) // Reset expanded orders when opening new user
@@ -650,127 +695,282 @@ export default function AdminUsersPage() {
               <p>Loading users...</p>
             </div>
           ) : (
-            <table className="users-table">
-              <thead>
-                <tr>
-                  <th>User</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Country</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.length === 0 ? (
+            <>
+              {/* Desktop Table View */}
+              <table className="users-table desktop-only">
+                <thead>
                   <tr>
-                    <td colSpan={6} className="no-results">
-                      <Search size={32} />
-                      <p>No users found matching "{userSearchQuery}"</p>
-                    </td>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Country</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
+                </thead>
+                <tbody>
+                  {filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="no-results">
+                        <Search size={32} />
+                        <p>No users found matching "{userSearchQuery}"</p>
+                      </td>
+                    </tr>
+                  ) : filteredUsers.map(user => (
+                    <tr key={user.id} className="user-row clickable" onClick={() => handleUserClick(user)}>
+                      <td className="user-cell">
+                        <div 
+                          className={`user-avatar ${user.profileImage ? 'has-image' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            if (user.profileImage) setViewingImage(user)
+                          }}
+                          title={user.profileImage ? 'Click to view full image' : ''}
+                        >
+                          {user.profileImage ? (
+                            <img 
+                              src={`http://localhost:5000${user.profileImage}`} 
+                              alt={user.name}
+                              className="user-avatar-img"
+                            />
+                          ) : (
+                            <>{user.firstName?.[0] || user.name?.[0] || 'U'}{user.lastName?.[0] || ''}</>
+                          )}
+                        </div>
+                        <div className="user-name">
+                          {user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Unknown'}
+                        </div>
+                      </td>
+                      <td>{user.email}</td>
+                      <td>
+                        <span className={`role-badge role-${user.role.toLowerCase()}`}>
+                          {user.role}
+                        </span>
+                      </td>
+                      <td>{user.country}</td>
+                      <td onClick={e => e.stopPropagation()}>
+                        {user.id === '1' ? (
+                          <span className="status-toggle active protected" title="Main admin is always active">
+                            <ToggleRight size={18} /> Active
+                          </span>
+                        ) : (
+                          <button 
+                            className={`status-toggle ${user.isActive ? 'active' : 'inactive'}`}
+                            onClick={() => handleToggleStatus(user)}
+                            disabled={togglingId === user.id}
+                            title={user.isActive ? 'Click to deactivate' : 'Click to activate'}
+                          >
+                            {togglingId === user.id ? (
+                              <RefreshCw size={16} className="spin" />
+                            ) : user.isActive ? (
+                              <><ToggleRight size={18} /> Active</>
+                            ) : (
+                              <><ToggleLeft size={18} /> Inactive</>
+                            )}
+                          </button>
+                        )}
+                      </td>
+                      <td onClick={e => e.stopPropagation()}>
+                        <div className="action-buttons">
+                          <button 
+                            className="view-btn"
+                            onClick={() => handleUserClick(user)}
+                            title="View user details"
+                          >
+                            <Eye size={16} />
+                          </button>
+                          {currentUser?.isMainAdmin && (
+                            user.isMainAdmin ? (
+                              <span className="protected-badge" title="Main admin">
+                                <Crown size={16} />
+                              </span>
+                            ) : (
+                              <button 
+                                className={`role-btn ${user.role === 'admin' ? 'demote' : 'promote'}`}
+                                onClick={() => handleChangeRole(user)}
+                                disabled={changingRoleId === user.id}
+                                title={user.role === 'admin' ? 'Demote to Customer' : 'Promote to Admin'}
+                              >
+                                {changingRoleId === user.id ? (
+                                  <RefreshCw size={16} className="spin" />
+                                ) : (
+                                  <UserCog size={16} />
+                                )}
+                              </button>
+                            )
+                          )}
+                          {user.isMainAdmin ? (
+                            <span className="protected-badge" title="Main admin cannot be deleted">
+                              <Shield size={16} />
+                            </span>
+                          ) : (
+                            <button 
+                              className="delete-btn"
+                              onClick={() => handleDeleteClick(user)}
+                              title="Delete user"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* Mobile Cards View */}
+              <div className="mobile-users-list mobile-only">
+                {filteredUsers.length === 0 ? (
+                  <div className="no-results-card">
+                    <Search size={24} />
+                    <p>No users found</p>
+                  </div>
                 ) : filteredUsers.map(user => (
-                  <tr key={user.id} className="user-row clickable" onClick={() => handleUserClick(user)}>
-                    <td className="user-cell">
-                      <div 
-                        className={`user-avatar ${user.profileImage ? 'has-image' : ''}`}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          if (user.profileImage) setViewingImage(user)
-                        }}
-                        title={user.profileImage ? 'Click to view full image' : ''}
-                      >
+                  <div 
+                    key={user.id} 
+                    className={`mobile-user-card ${expandedMobileUser === user.id ? 'expanded' : ''}`}
+                  >
+                    {/* Compact Header - Always Visible */}
+                    <div 
+                      className="mobile-card-header"
+                      onClick={() => setExpandedMobileUser(expandedMobileUser === user.id ? null : user.id)}
+                    >
+                      <div className={`mobile-avatar ${user.profileImage ? 'has-image' : ''}`}>
                         {user.profileImage ? (
                           <img 
                             src={`http://localhost:5000${user.profileImage}`} 
                             alt={user.name}
-                            className="user-avatar-img"
                           />
                         ) : (
-                          <>{user.firstName?.[0] || user.name?.[0] || 'U'}{user.lastName?.[0] || ''}</>
+                          <span>{user.firstName?.[0] || user.name?.[0] || 'U'}</span>
                         )}
                       </div>
-                      <div className="user-name">
-                        {user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Unknown'}
+                      <div className="mobile-user-info">
+                        <div className="mobile-user-name">
+                          {user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Unknown'}
+                        </div>
+                        <div className="mobile-user-email">{user.email}</div>
+                        <div className="mobile-user-tags">
+                          <span className={`mini-badge role-${user.role.toLowerCase()}`}>{user.role}</span>
+                          <span className="mini-badge country">{user.country}</span>
+                          <span className={`mini-badge status ${user.isActive ? 'active' : 'inactive'}`}>
+                            {user.isActive ? '●' : '○'}
+                          </span>
+                        </div>
                       </div>
-                    </td>
-                    <td>{user.email}</td>
-                    <td>
-                      <span className={`role-badge role-${user.role.toLowerCase()}`}>
-                        {user.role}
-                      </span>
-                    </td>
-                    <td>{user.country}</td>
-                    <td onClick={e => e.stopPropagation()}>
-                      {user.id === '1' ? (
-                        <span className="status-toggle active protected" title="Main admin is always active">
-                          <ToggleRight size={18} /> Active
-                        </span>
-                      ) : (
-                        <button 
-                          className={`status-toggle ${user.isActive ? 'active' : 'inactive'}`}
-                          onClick={() => handleToggleStatus(user)}
-                          disabled={togglingId === user.id}
-                          title={user.isActive ? 'Click to deactivate' : 'Click to activate'}
-                        >
-                          {togglingId === user.id ? (
-                            <RefreshCw size={16} className="spin" />
-                          ) : user.isActive ? (
-                            <><ToggleRight size={18} /> Active</>
-                          ) : (
-                            <><ToggleLeft size={18} /> Inactive</>
-                          )}
-                        </button>
-                      )}
-                    </td>
-                    <td onClick={e => e.stopPropagation()}>
-                      <div className="action-buttons">
-                        <button 
-                          className="view-btn"
-                          onClick={() => handleUserClick(user)}
-                          title="View user details"
-                        >
-                          <Eye size={16} />
-                        </button>
-                        {currentUser?.isMainAdmin && (
-                          user.isMainAdmin ? (
-                            <span className="protected-badge" title="Main admin">
-                              <Crown size={16} />
+                      <div className="mobile-expand-icon">
+                        {expandedMobileUser === user.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      </div>
+                    </div>
+
+                    {/* Expanded Details */}
+                    {expandedMobileUser === user.id && (
+                      <div className="mobile-card-expanded">
+                        <div className="mobile-detail-row">
+                          <Mail size={12} />
+                          <span className="detail-label">Email</span>
+                          <span className="detail-value">{user.email}</span>
+                        </div>
+                        <div className="mobile-detail-row">
+                          <UserIcon size={12} />
+                          <span className="detail-label">Role</span>
+                          <span className={`role-badge role-${user.role.toLowerCase()}`}>{user.role}</span>
+                        </div>
+                        <div className="mobile-detail-row">
+                          <Globe size={12} />
+                          <span className="detail-label">Country</span>
+                          <span className="detail-value">{user.country}</span>
+                        </div>
+                        <div className="mobile-detail-row">
+                          <CheckCircle size={12} />
+                          <span className="detail-label">Verified</span>
+                          <span className={`verify-badge ${user.emailVerified ? 'verified' : 'unverified'}`}>
+                            {user.emailVerified ? 'Yes' : 'No'}
+                          </span>
+                        </div>
+                        {user.createdAt && (
+                          <div className="mobile-detail-row">
+                            <Calendar size={12} />
+                            <span className="detail-label">Joined</span>
+                            <span className="detail-value">{new Date(user.createdAt).toLocaleDateString()}</span>
+                          </div>
+                        )}
+                        <div className="mobile-detail-row">
+                          <span className="detail-label">Status</span>
+                          {user.id === '1' ? (
+                            <span className="status-toggle active protected compact">
+                              <ToggleRight size={14} /> Active
                             </span>
                           ) : (
                             <button 
-                              className={`role-btn ${user.role === 'admin' ? 'demote' : 'promote'}`}
-                              onClick={() => handleChangeRole(user)}
-                              disabled={changingRoleId === user.id}
-                              title={user.role === 'admin' ? 'Demote to Customer' : 'Promote to Admin'}
+                              className={`status-toggle compact ${user.isActive ? 'active' : 'inactive'}`}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleToggleStatus(user)
+                              }}
+                              disabled={togglingId === user.id}
                             >
-                              {changingRoleId === user.id ? (
-                                <RefreshCw size={16} className="spin" />
+                              {togglingId === user.id ? (
+                                <RefreshCw size={12} className="spin" />
+                              ) : user.isActive ? (
+                                <><ToggleRight size={14} /> Active</>
                               ) : (
-                                <UserCog size={16} />
+                                <><ToggleLeft size={14} /> Inactive</>
                               )}
                             </button>
-                          )
-                        )}
-                        {user.isMainAdmin ? (
-                          <span className="protected-badge" title="Main admin cannot be deleted">
-                            <Shield size={16} />
-                          </span>
-                        ) : (
+                          )}
+                        </div>
+
+                        {/* Actions */}
+                        <div className="mobile-card-actions">
                           <button 
-                            className="delete-btn"
-                            onClick={() => handleDeleteClick(user)}
-                            title="Delete user"
+                            className="mobile-action-btn view"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleUserClick(user)
+                            }}
                           >
-                            <Trash2 size={16} />
+                            <Eye size={12} /> View Details
                           </button>
-                        )}
+                          {currentUser?.isMainAdmin && !user.isMainAdmin && (
+                            <button 
+                              className={`mobile-action-btn ${user.role === 'admin' ? 'demote' : 'promote'}`}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleChangeRole(user)
+                              }}
+                              disabled={changingRoleId === user.id}
+                            >
+                              {changingRoleId === user.id ? (
+                                <RefreshCw size={12} className="spin" />
+                              ) : (
+                                <><UserCog size={12} /> {user.role === 'admin' ? 'Demote' : 'Promote'}</>
+                              )}
+                            </button>
+                          )}
+                          {user.isMainAdmin ? (
+                            <span className="mobile-action-btn protected">
+                              <Shield size={12} /> Protected
+                            </span>
+                          ) : (
+                            <button 
+                              className="mobile-action-btn delete"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleDeleteClick(user)
+                              }}
+                            >
+                              <Trash2 size={12} /> Delete
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </td>
-                  </tr>
+                    )}
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            </>
           )}
         </div>
       </div>
@@ -920,11 +1120,24 @@ export default function AdminUsersPage() {
 
       {/* User Details Modal */}
       {(selectedUser || loadingUserDetails) && (
-        <div className="modal-overlay" onClick={closeUserDetails}>
+        <div 
+          className="modal-overlay user-details-overlay" 
+          onClick={(e) => {
+            e.stopPropagation()
+            closeUserDetails()
+          }}
+          onTouchMove={(e) => e.preventDefault()}
+        >
           <div className="user-details-modal" onClick={e => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeUserDetails} title="Close">
-              <X size={20} />
-            </button>
+            <div className="user-details-header">
+              <button className="modal-close" onClick={closeUserDetails} title="Close">
+                <X size={20} />
+              </button>
+              <div className="mobile-back-button" onClick={closeUserDetails}>
+                <ChevronDown size={18} />
+                <span>Back to Users</span>
+              </div>
+            </div>
             
             {loadingUserDetails ? (
               <div className="loading-details">
@@ -932,9 +1145,9 @@ export default function AdminUsersPage() {
                 <p>Loading user details...</p>
               </div>
             ) : selectedUser && (
-              <>
+              <div className="user-details-content">
                 {/* User Profile Header */}
-                <div className="user-details-header">
+                <div className="user-profile-section">
                   <div className="user-profile-large">
                     {selectedUser.user.profileImage ? (
                       <img 
@@ -981,55 +1194,73 @@ export default function AdminUsersPage() {
                 </div>
 
                 {/* User Stats */}
-                <div className="user-stats-grid">
-                  <div className="user-stat-card">
-                    <div className="stat-icon orders">
-                      <ShoppingBag size={24} />
+                <div className="user-stats-grid">{selectedUser.stats && (
+                  <>
+                    <div className="user-stat-card">
+                      <div className="stat-icon orders">
+                        <ShoppingBag size={24} />
+                      </div>
+                      <div className="stat-content">
+                        <span className="stat-value">{selectedUser.stats.totalOrders}</span>
+                        <span className="stat-label">Total Orders</span>
+                      </div>
                     </div>
-                    <div className="stat-content">
-                      <span className="stat-value">{selectedUser.stats.totalOrders}</span>
-                      <span className="stat-label">Total Orders</span>
+                    <div className="user-stat-card">
+                      <div className="stat-icon spent">
+                        <TrendingUp size={24} />
+                      </div>
+                      <div className="stat-content">
+                        <span className="stat-value">${selectedUser.stats.totalSpent.toFixed(2)}</span>
+                        <span className="stat-label">Total Spent</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className="user-stat-card">
-                    <div className="stat-icon spent">
-                      <TrendingUp size={24} />
+                    <div className="user-stat-card">
+                      <div className="stat-icon completed">
+                        <CheckCircle size={24} />
+                      </div>
+                      <div className="stat-content">
+                        <span className="stat-value">{selectedUser.stats.completedOrders}</span>
+                        <span className="stat-label">Completed</span>
+                      </div>
                     </div>
-                    <div className="stat-content">
-                      <span className="stat-value">${selectedUser.stats.totalSpent.toFixed(2)}</span>
-                      <span className="stat-label">Total Spent</span>
+                    <div className="user-stat-card">
+                      <div className="stat-icon pending">
+                        <Clock size={24} />
+                      </div>
+                      <div className="stat-content">
+                        <span className="stat-value">{selectedUser.stats.pendingOrders}</span>
+                        <span className="stat-label">Pending</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className="user-stat-card">
-                    <div className="stat-icon completed">
-                      <CheckCircle size={24} />
-                    </div>
-                    <div className="stat-content">
-                      <span className="stat-value">{selectedUser.stats.completedOrders}</span>
-                      <span className="stat-label">Completed</span>
-                    </div>
-                  </div>
-                  <div className="user-stat-card">
-                    <div className="stat-icon pending">
-                      <Clock size={24} />
-                    </div>
-                    <div className="stat-content">
-                      <span className="stat-value">{selectedUser.stats.pendingOrders}</span>
-                      <span className="stat-label">Pending</span>
-                    </div>
-                  </div>
+                  </>
+                )}
                 </div>
 
                 {/* Orders Section */}
                 <div className="user-orders-section">
                   <div className="orders-section-header">
-                    <h3><Package size={20} /> Order History ({selectedUser.orders.length})</h3>
+                    <div className="orders-header-top">
+                      <h3><Package size={20} /> Order History ({selectedUser.orders.length})</h3>
+                      {selectedUser.orders.length > 0 && (
+                        <button 
+                          className={`expand-all-btn ${areAllOrdersExpanded ? 'collapse' : ''}`}
+                          onClick={toggleAllOrders}
+                          title={areAllOrdersExpanded ? 'Collapse all orders' : 'Expand all orders'}
+                        >
+                          {areAllOrdersExpanded ? (
+                            <><ChevronUp size={14} /> <span>Collapse All</span></>
+                          ) : (
+                            <><ChevronDown size={14} /> <span>Expand All</span></>
+                          )}
+                        </button>
+                      )}
+                    </div>
                     {selectedUser.orders.length > 0 && (
                       <div className="order-search-box">
                         <Search size={16} />
                         <input
                           type="text"
-                          placeholder="Search orders by ID, status, product..."
+                          placeholder="Search orders..."
                           value={orderSearchQuery}
                           onChange={(e) => setOrderSearchQuery(e.target.value)}
                         />
@@ -1150,7 +1381,7 @@ export default function AdminUsersPage() {
                     </div>
                   )}
                 </div>
-              </>
+              </div>
             )}
           </div>
         </div>

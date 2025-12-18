@@ -59,6 +59,7 @@ interface Order {
     state: string
     country: string
     zipCode: string
+    phone?: string
   }
   paymentMethod: string
   paymentStatus: string
@@ -145,7 +146,8 @@ export default function AdminOrdersPage() {
   const copyAddress = (order: Order) => {
     const addr = order.shippingAddress
     if (!addr) return
-    const text = `${addr.street}, ${addr.city}, ${addr.state} ${addr.zipCode}, ${addr.country}`
+    // Include phone in copied text if available
+    const text = `${addr.street}, ${addr.city}, ${addr.state} ${addr.zipCode}, ${addr.country}${addr.phone ? `, Phone: ${addr.phone}` : ''}`
     navigator.clipboard.writeText(text)
     setCopied(order._id || 'copied')
     setTimeout(() => setCopied(null), 2000)
@@ -424,6 +426,9 @@ export default function AdminOrdersPage() {
                           <div className="block-label">SHIP TO (copy for supplier checkout)</div>
                           <div className="block-value">
                             {order.shippingAddress?.street}, {order.shippingAddress?.city}, {order.shippingAddress?.zipCode}, {order.shippingAddress?.country}
+                            {order.shippingAddress?.phone && (
+                              <><br /><span style={{ color: '#64748b' }}>Phone: {order.shippingAddress.phone}</span></>
+                            )}
                           </div>
                           <button className={`copy-btn ${copied === orderId ? 'copied' : ''}`} onClick={() => copyAddress(order)}>
                             {copied === orderId ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy Address</>}

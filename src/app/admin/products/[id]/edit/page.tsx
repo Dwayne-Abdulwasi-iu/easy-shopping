@@ -1,0 +1,250 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter, useParams } from "next/navigation";
+import { Upload, Image, Link as LinkIcon, Tag, DollarSign } from "lucide-react";
+
+const CATEGORIES = [
+  { value: "electronics", label: "Electronics", icon: "📱" },
+  { value: "clothing", label: "Clothing", icon: "📦" },
+  { value: "home", label: "Home & Garden", icon: "🏠" },
+  { value: "sports", label: "Sports", icon: "⚽" },
+  { value: "beauty", label: "Beauty", icon: "💄" },
+  { value: "books", label: "Books", icon: "📚" },
+  { value: "toys", label: "Toys", icon: "🧸" },
+  { value: "automotive", label: "Automotive", icon: "🚗" },
+  { value: "other", label: "Other", icon: "❓" },
+];
+
+export default function EditProductPage() {
+  const router = useRouter();
+  const params = useParams();
+  const [form, setForm] = useState({
+    imageUrl: "",
+    marketplaceUrl: "",
+    name: "",
+    description: "",
+    price: "",
+    originalPrice: "",
+    category: "electronics",
+    stockQuantity: "",
+    isActive: true,
+    marketplaceName: "aliexpress",
+  });
+  const [imagePreview, setImagePreview] = useState("");
+  const [modalLoading, setModalLoading] = useState(false);
+
+  useEffect(() => {
+    async function fetchProduct() {
+      if (!params.id) return;
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const res = await fetch(`http://localhost:5000/api/admin/products/${params.id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setForm({
+          ...data.product,
+          imageUrl: data.product.image || data.product.imageUrl || "",
+          stockQuantity: data.product.stockQuantity?.toString() || data.product.stock?.toString() || "",
+        });
+        setImagePreview(data.product.image || data.product.imageUrl || "");
+      }
+    }
+    fetchProduct();
+  }, [params.id]);
+
+  function handleFormChange(e) {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+    if (name === "imageUrl") setImagePreview(value);
+  }
+
+  async function handleEditProduct(e) {
+    e.preventDefault();
+    setModalLoading(true);
+    try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      const productData = {
+        ...form,
+        price: parseFloat(String(form.price)),
+        originalPrice: form.originalPrice ? parseFloat(String(form.originalPrice)) : undefined,
+        stockQuantity: parseInt(String(form.stockQuantity)) || 0,
+        inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
+      };
+      const res = await fetch(`http://localhost:5000/api/admin/products/${params.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(productData),
+      });
+      if (res.ok) {
+        router.push("/admin/products");
+      }
+    } catch (e) {}
+    setModalLoading(false);
+  }
+
+  return (
+    <div className="admin-products-page">
+      <div className="admin-products-header">
+        <h1>Edit Product</h1>
+      </div>
+      <form onSubmit={handleEditProduct} className="product-form">
+        <div className="form-layout">
+          <div className="form-left">
+            <div className="image-preview-section">
+              <label className="form-label">Product Image</label>
+              <div className="image-preview-box">
+                {imagePreview ? (
+                  <img src={imagePreview} alt="Preview" onError={() => setImagePreview("")} />
+                ) : (
+                  <div className="image-placeholder">
+                    <Image size={48} />
+                    <span>Image Preview</span>
+                  </div>
+                )}
+              </div>
+              <div className="form-group">
+                <label><Upload size={14} /> Image URL</label>
+                <input
+                  name="imageUrl"
+                  placeholder="https://example.com/product-image.jpg"
+                  value={form.imageUrl}
+                  onChange={handleFormChange}
+                  required
+                />
+                <span className="form-hint">Paste a direct link to the product image</span>
+              </div>
+            </div>
+            <div className="marketplace-section">
+              <label className="form-label"><LinkIcon size={14} /> Marketplace Source</label>
+              <div className="marketplace-grid">
+                {["aliexpress", "temu", "amazon", "ebay", "walmart", "other"].map((mp) => (
+                  <label key={mp} className={`marketplace-option mp-${mp} ${form.marketplaceName === mp ? "selected" : ""}`}>
+                    <input
+                      type="radio"
+                      name="marketplaceName"
+                      value={mp}
+                      checked={form.marketplaceName === mp}
+                      onChange={handleFormChange}
+                    />
+                    {mp.charAt(0).toUpperCase() + mp.slice(1)}
+                  </label>
+                ))}
+              </div>
+              <div className="form-group">
+                <label>Marketplace product URL (optional)</label>
+                <input
+                  name="marketplaceUrl"
+                  placeholder="https://aliexpress.com/item/123"
+                  value={form.marketplaceUrl}
+                  onChange={handleFormChange}
+                />
+              </div>
+            </div>
+          </div>
+          <div className="form-right">
+            <div className="form-group">
+              <label>Product Name</label>
+              <input
+                name="name"
+                placeholder="e.g., Premium Wireless Headphones"
+                value={form.name}
+                onChange={handleFormChange}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Description</label>
+              <textarea
+                name="description"
+                placeholder="Describe the product features, specifications, and benefits..."
+                value={form.description}
+                onChange={handleFormChange}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label><DollarSign size={14} /> Selling Price</label>
+              <input
+                name="price"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="29.99"
+                value={form.price}
+                onChange={handleFormChange}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Original Price (Optional)</label>
+              <input
+                name="originalPrice"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="49.99"
+                value={form.originalPrice}
+                onChange={handleFormChange}
+              />
+            </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label><Tag size={14} /> Category</label>
+                <select
+                  name="category"
+                  value={form.category}
+                  onChange={handleFormChange}
+                  required
+                  title="Select product category"
+                >
+                  {CATEGORIES.map((cat) => (
+                    <option key={cat.value} value={cat.value}>
+                      {cat.icon} {cat.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Stock Quantity</label>
+                <input
+                  name="stockQuantity"
+                  type="number"
+                  min="0"
+                  placeholder="100"
+                  value={form.stockQuantity}
+                  onChange={handleFormChange}
+                  required
+                />
+              </div>
+            </div>
+            <div className="form-checkboxes">
+              <label className="checkbox-option">
+                <input
+                  name="isActive"
+                  type="checkbox"
+                  checked={form.isActive}
+                  onChange={handleFormChange}
+                />
+                <span>Active (visible on store)</span>
+              </label>
+            </div>
+            <div className="form-actions">
+              <button type="button" className="btn btn-outline" onClick={() => router.push("/admin/products")}>Cancel</button>
+              <button className="btn btn-primary" type="submit" disabled={modalLoading}>
+                {modalLoading ? "Saving..." : "Update Product"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}

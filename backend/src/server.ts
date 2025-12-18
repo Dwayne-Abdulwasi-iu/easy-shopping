@@ -1,4 +1,5 @@
 import adminStatsRouter from './routes/adminStats';
+import geoRouter from './routes/geo';
 import adminUsersRouter from './routes/adminUsers';
 import adminSalesRouter from './routes/adminSales';
 import adminOrdersRouter from './routes/adminOrders';
@@ -7,6 +8,15 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
+
+// Suppress specific deprecation warning for util._extend
+const originalEmit = process.emit;
+(process.emit as any) = function (name: string, data: any, ...args: any[]) {
+  if (name === 'warning' && typeof data === 'object' && data.name === 'DeprecationWarning' && data.message.includes('util._extend')) {
+    return false;
+  }
+  return originalEmit.apply(process, [name, data, ...args] as any);
+};
 
 // Import database connection
 import connectDatabase from './config/database';
@@ -30,13 +40,16 @@ import { verifyEmailConnection } from './utils/email';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5000;
 
 // Security middleware
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:3000',
   credentials: true,
 }));
+
+// Geo proxy route (for CORS-safe geolocation)
+app.use('/api/geo', geoRouter);
 
 // Rate limiting (simplified for demo)
 const rateLimit = (req: any, res: any, next: any) => next();

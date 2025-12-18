@@ -5,11 +5,20 @@ export interface IProduct extends Document {
   name: string;
   description: string;
   price: number;
-  image: string;
+  image: string; // Kept for backward compatibility (main image)
+  images: string[]; // Array of image URLs/paths
+  videos: string[]; // Array of video URLs/paths
   category: string;
   stock: number;
   rating: number;
   reviews: number;
+  reviewsList?: Array<{
+    user: mongoose.Types.ObjectId;
+    name: string;
+    rating: number;
+    comment: string;
+    createdAt: Date;
+  }>;
   featured: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -34,10 +43,28 @@ const productSchema = new Schema<IProduct>({
     type: String,
     required: [true, 'Product image is required']
   },
+  images: {
+    type: [String],
+    default: []
+  },
+  videos: {
+    type: [String],
+    default: []
+  },
   category: {
     type: String,
     required: [true, 'Product category is required'],
-    enum: ['Electronics', 'Clothing', 'Home & Garden', 'Sports', 'Beauty', 'Books', 'Toys', 'Automotive', 'Other']
+    enum: [
+      'Electronics', 'electronics',
+      'Clothing', 'clothing',
+      'Home & Garden', 'home & garden',
+      'Sports', 'sports',
+      'Beauty', 'beauty',
+      'Books', 'books',
+      'Toys', 'toys',
+      'Automotive', 'automotive',
+      'Other', 'other'
+    ]
   },
   stock: {
     type: Number,
@@ -56,6 +83,15 @@ const productSchema = new Schema<IProduct>({
     default: 0,
     min: 0
   },
+  reviewsList: [
+    {
+      user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+      name: { type: String, required: true },
+      rating: { type: Number, required: true, min: 1, max: 5 },
+      comment: { type: String, required: true },
+      createdAt: { type: Date, default: Date.now }
+    }
+  ],
   featured: {
     type: Boolean,
     default: false

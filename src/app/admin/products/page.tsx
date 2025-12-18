@@ -105,7 +105,10 @@ export default function AdminProductsPage() {
 
   function openEditModal(product: Product) {
     setSelectedProduct(product)
-    setForm(product)
+    setForm({
+      ...product,
+      name: product.name || product.productName || '',
+    })
     setImagePreview(product.imageUrl)
     setShowEditModal(true)
   }
@@ -115,12 +118,12 @@ export default function AdminProductsPage() {
     setShowDeleteModal(true)
   }
 
-  function closeModals() {
+  function closeModals({ resetForm = false } = {}) {
     setShowAddModal(false)
     setShowEditModal(false)
     setShowDeleteModal(false)
     setSelectedProduct(null)
-    setForm({})
+    if (resetForm) setForm({})
     setImagePreview('')
     setModalLoading(false)
   }
@@ -146,7 +149,7 @@ export default function AdminProductsPage() {
       })
       if (res.ok) {
         await fetchProducts()
-        closeModals()
+        closeModals({ resetForm: true })
       }
     } catch (e) {}
     setModalLoading(false)
@@ -164,7 +167,7 @@ export default function AdminProductsPage() {
         stockQuantity: parseInt(String(form.stockQuantity)) || 0,
         inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
       }
-      const res = await fetch(`http://localhost:5000/api/admin/products/${selectedProduct.id}`, {
+      await fetch(`http://localhost:5000/api/admin/products/${selectedProduct.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -172,10 +175,7 @@ export default function AdminProductsPage() {
         },
         body: JSON.stringify(productData)
       })
-      if (res.ok) {
-        await fetchProducts()
-        closeModals()
-      }
+      // Do not close modal or refresh products here
     } catch (e) {}
     setModalLoading(false)
   }
@@ -199,10 +199,13 @@ export default function AdminProductsPage() {
   function handleFormChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value, type } = e.target
     const checked = (e.target as HTMLInputElement).checked
-    setForm(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }))
+    setForm(prev => {
+      // Only update the changed field, keep the rest stable
+      return {
+        ...prev,
+        [name]: type === 'checkbox' ? checked : value
+      }
+    })
   }
 
   const filteredProducts = products.filter(product => {
@@ -394,7 +397,7 @@ export default function AdminProductsPage() {
               </div>
 
               <div className="form-actions">
-                <button type="button" className="btn btn-outline" onClick={closeModals}>Cancel</button>
+                <button type="button" className="btn btn-outline" onClick={() => closeModals({ resetForm: true })}>Cancel</button>
                 <button className={`btn ${isEdit ? 'btn-primary' : 'btn-success'}`} type="submit" disabled={modalLoading}>
                   {modalLoading ? 'Saving...' : (isEdit ? 'Update Product' : 'Add Product')}
                 </button>
@@ -415,9 +418,9 @@ export default function AdminProductsPage() {
         </div>
         <div className="header-actions">
           <Link href="/" className="btn btn-outline"><Home size={16} /> Home</Link>
-          <button className="btn btn-success" onClick={openAddModal}>
+          <Link href="/admin/products/new" className="btn btn-success">
             <Plus size={18} /> Add Product
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -496,9 +499,9 @@ export default function AdminProductsPage() {
                 </div>
               </div>
               <div className="product-actions">
-                <button className="btn btn-sm btn-primary" onClick={() => openEditModal(product)}>
+                <Link href={`/admin/products/${product.id}/edit`} className="btn btn-sm btn-primary">
                   <Edit size={14} /> Edit
-                </button>
+                </Link>
                 <button className="btn btn-sm btn-danger" onClick={() => openDeleteModal(product)}>
                   <Trash2 size={14} /> Delete
                 </button>
@@ -511,9 +514,6 @@ export default function AdminProductsPage() {
       <div className="admin-footer">
         <Link href="/admin/dashboard" className="btn btn-outline">← Back to Dashboard</Link>
       </div>
-
-      {/* Add Product Modal */}
-      {showAddModal && <ProductFormModal />}
 
       {/* Edit Product Modal */}
       {showEditModal && selectedProduct && <ProductFormModal isEdit />}

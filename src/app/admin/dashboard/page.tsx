@@ -26,7 +26,8 @@ import {
   Zap,
   UserPlus,
   AlertTriangle,
-  X
+  X,
+  Menu
 } from 'lucide-react'
 
 interface DashboardStats {
@@ -100,6 +101,7 @@ export default function AdminDashboard() {
   const [isLoading, setIsLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
   const notificationRef = useRef<HTMLDivElement>(null)
 
@@ -333,42 +335,50 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-dashboard">
-      {/* Sidebar */}
-      <aside className="admin-sidebar">
+      {/* Mobile Menu Overlay */}
+      {mobileMenuOpen && (
+        <div className="admin-mobile-overlay" onClick={() => setMobileMenuOpen(false)}></div>
+      )}
+
+      {/* Sidebar - Also used as mobile menu */}
+      <aside className={`admin-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-header">
           <Shield className="sidebar-logo" />
           <span>Easy Shopping</span>
+          <button className="mobile-close-btn" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
+            <X size={20} />
+          </button>
         </div>
         
         <nav className="sidebar-nav">
-          <Link href="/admin/dashboard" className="nav-item active">
+          <Link href="/admin/dashboard" className="nav-item active" onClick={() => setMobileMenuOpen(false)}>
             <BarChart3 size={20} />
             <span>Dashboard</span>
           </Link>
-          <Link href="/admin/products" className="nav-item">
+          <Link href="/admin/products" className="nav-item" onClick={() => setMobileMenuOpen(false)}>
             <Package size={20} />
             <span>Products</span>
           </Link>
-          <Link href="/admin/users" className="nav-item">
+          <Link href="/admin/users" className="nav-item" onClick={() => setMobileMenuOpen(false)}>
             <Users size={20} />
             <span>Users</span>
           </Link>
-          <Link href="/admin/sales" className="nav-item">
+          <Link href="/admin/sales" className="nav-item" onClick={() => setMobileMenuOpen(false)}>
             <DollarSign size={20} />
             <span>Sales & Profit</span>
           </Link>
-          <Link href="/admin/analytics" className="nav-item">
+          <Link href="/admin/analytics" className="nav-item" onClick={() => setMobileMenuOpen(false)}>
             <TrendingUp size={20} />
             <span>Analytics</span>
           </Link>
         </nav>
 
         <div className="sidebar-footer">
-          <Link href="/" className="nav-item">
+          <Link href="/" className="nav-item" onClick={() => setMobileMenuOpen(false)}>
             <Home size={20} />
             <span>Back to Store</span>
           </Link>
-          <button onClick={handleLogout} className="nav-item logout">
+          <button onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="nav-item logout">
             <LogOut size={20} />
             <span>Logout</span>
           </button>
@@ -380,6 +390,9 @@ export default function AdminDashboard() {
         {/* Top Bar */}
         <header className="admin-topbar">
           <div className="topbar-left">
+            <button className="mobile-menu-btn" onClick={() => setMobileMenuOpen(true)} aria-label="Open menu">
+              <Menu size={20} />
+            </button>
             <h1>Dashboard</h1>
             <span className="topbar-date">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
           </div>

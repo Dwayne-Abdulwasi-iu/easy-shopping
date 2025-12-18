@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { ShoppingBag, ArrowLeft, ExternalLink, Search, Star, ShoppingCart, Sparkles, Heart } from 'lucide-react'
+import { ShoppingBag, ArrowLeft, ExternalLink, Search, Star, ShoppingCart, Sparkles, Heart, Filter } from 'lucide-react'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWishlist } from '@/contexts/WishlistContext'
+import MobileNav from '@/components/MobileNav'
 
 interface Product {
   id: string
@@ -39,6 +40,8 @@ export default function ProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [currencyInfo, setCurrencyInfo] = useState<CurrencyInfo>({ userCurrency: 'USD', rate: 1, symbol: '$' })
 
+  const [showMobileFilters, setShowMobileFilters] = useState(false)
+
   const allCategories = [
     'phones',
     'laptops',
@@ -62,8 +65,8 @@ export default function ProductsPage() {
 
   const fetchCurrencyInfo = async () => {
     try {
-      // Get user's country from IP geolocation
-      const geoResponse = await fetch('https://ipapi.co/json/')
+      // Get user's country from backend geo proxy
+      const geoResponse = await fetch('http://localhost:5000/api/geo/country')
       const geoData = await geoResponse.json()
       const country = geoData.country_code || 'US'
 
@@ -152,18 +155,20 @@ export default function ProductsPage() {
           <div className="nav-inner">
             <Link href="/" className="back-link">
               <ArrowLeft size={20} />
-              <span>Back</span>
+              <span className="back-text">Back</span>
             </Link>
             <div className="brand">
               <div className="brand-icon-wrap">
                 <ShoppingBag size={28} />
               </div>
-              <div>
+              <div className="brand-text-mobile">
                 <div className="brand-name">Easy Shopping</div>
                 <div className="tag">Products</div>
               </div>
             </div>
-            <div className="nav-links">
+            
+            {/* Desktop Navigation */}
+            <div className="nav-links desktop-nav">
               <Link href="/wishlist" className="wishlist-link">
                 <Heart size={20} />
                 {wishlistCount > 0 && <span className="wishlist-badge">{wishlistCount}</span>}
@@ -183,6 +188,19 @@ export default function ProductsPage() {
                   <Link href="/register" className="btn btn-primary btn-glow">Sign Up</Link>
                 </>
               )}
+            </div>
+
+            {/* Mobile Icons */}
+            <div className="mobile-nav-icons">
+              <Link href="/wishlist" className="wishlist-link">
+                <Heart size={20} />
+                {wishlistCount > 0 && <span className="wishlist-badge">{wishlistCount}</span>}
+              </Link>
+              <Link href="/checkout" className="cart-link">
+                <ShoppingCart size={20} />
+                {getTotalItems() > 0 && <span className="cart-badge">{getTotalItems()}</span>}
+              </Link>
+              <MobileNav user={user} onLogout={logout} />
             </div>
           </div>
         </div>
@@ -208,6 +226,36 @@ export default function ProductsPage() {
       {/* Main Content */}
       <main className="products-main-section">
         <div className="container">
+          {/* Mobile Filter Toggle */}
+          <button 
+            className="mobile-filter-toggle"
+            onClick={() => setShowMobileFilters(!showMobileFilters)}
+          >
+            <Filter size={18} />
+            <span>Filter by Category</span>
+          </button>
+
+          {/* Mobile Categories */}
+          {showMobileFilters && (
+            <div className="mobile-categories">
+              <button
+                className={`mobile-category-btn ${selectedCategory === 'all' ? 'active' : ''}`}
+                onClick={() => { setSelectedCategory('all'); setShowMobileFilters(false); }}
+              >
+                All
+              </button>
+              {categories.map(cat => (
+                <button
+                  key={cat}
+                  className={`mobile-category-btn ${selectedCategory === cat ? 'active' : ''}`}
+                  onClick={() => { setSelectedCategory(cat); setShowMobileFilters(false); }}
+                >
+                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="products-layout-fancy">
             {/* Sidebar */}
             <aside className="products-sidebar">

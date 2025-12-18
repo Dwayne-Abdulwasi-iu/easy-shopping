@@ -10,6 +10,7 @@ import {
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWishlist } from '@/contexts/WishlistContext'
+import MobileNav from '@/components/MobileNav'
 
 interface CurrencyInfo {
   userCurrency: string
@@ -25,6 +26,7 @@ export default function WishlistPage() {
   
   const [currencyInfo, setCurrencyInfo] = useState<CurrencyInfo>({ userCurrency: 'USD', rate: 1, symbol: '$' })
   const [removingId, setRemovingId] = useState<string | null>(null)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   useEffect(() => {
     if (!user) {
@@ -35,7 +37,7 @@ export default function WishlistPage() {
 
   const fetchCurrencyInfo = async () => {
     try {
-      const geoResponse = await fetch('https://ipapi.co/json/')
+      const geoResponse = await fetch('http://localhost:5000/api/geo/country')
       const geoData = await geoResponse.json()
       const country = geoData.country_code || 'US'
 
@@ -92,11 +94,21 @@ export default function WishlistPage() {
 
   return (
     <div className="wishlist-page">
+      {/* Mobile Navigation */}
+      <MobileNav isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} user={user} onLogout={logout} />
+
       {/* Navigation */}
       <nav className="nav nav-glass">
         <div className="container">
           <div className="nav-inner">
-            <Link href="/products" className="back-link">
+            {/* Mobile hamburger */}
+            <button className="mobile-menu-btn mobile-only" onClick={() => setMobileNavOpen(true)} aria-label="Open menu">
+              <span></span>
+              <span></span>
+              <span></span>
+            </button>
+            
+            <Link href="/products" className="back-link mobile-hide">
               <ArrowLeft size={20} />
               <span>Back to Products</span>
             </Link>
@@ -108,7 +120,21 @@ export default function WishlistPage() {
                 <div className="brand-name">Easy Shopping</div>
               </div>
             </Link>
-            <div className="nav-links">
+            
+            {/* Mobile nav icons */}
+            <div className="mobile-nav-icons mobile-only">
+              <Link href="/wishlist" className="wishlist-link active">
+                <Heart size={20} fill="#ef4444" />
+                {itemCount > 0 && <span className="cart-badge">{itemCount}</span>}
+              </Link>
+              <Link href="/checkout" className="cart-link">
+                <ShoppingCart size={20} />
+                {getTotalItems() > 0 && <span className="cart-badge">{getTotalItems()}</span>}
+              </Link>
+            </div>
+            
+            <div className="nav-links mobile-hide">
+              <Link href="/products" className="nav-link">Products</Link>
               <Link href="/wishlist" className="wishlist-link active">
                 <Heart size={20} fill="#ef4444" />
                 {itemCount > 0 && <span className="wishlist-badge">{itemCount}</span>}

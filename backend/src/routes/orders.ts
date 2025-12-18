@@ -107,7 +107,8 @@ router.post('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
       city: shippingAddress?.city || 'N/A',
       state: shippingAddress?.state || 'N/A',
       country: shippingAddress?.country || req.user?.country || 'US',
-      zipCode: shippingAddress?.postalCode || shippingAddress?.zipCode || 'N/A'
+      zipCode: shippingAddress?.postalCode || shippingAddress?.zipCode || 'N/A',
+      phone: shippingAddress?.phone || ''
     },
     paymentMethod: paymentMethod || 'card',
     paymentStatus: 'paid'

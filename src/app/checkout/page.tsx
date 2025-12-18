@@ -109,7 +109,7 @@ export default function CheckoutPage() {
   // Create order first, then process payment
   async function createOrder() {
     const token = localStorage.getItem('token')
-    
+    // Always use USD as base currency for order creation
     const res = await fetch('http://localhost:5000/api/orders', {
       method: 'POST',
       headers: {
@@ -120,8 +120,8 @@ export default function CheckoutPage() {
         items: items.map(i => ({ productId: i.id, quantity: i.quantity })),
         paymentMethod,
         shippingAddress,
-        currency: currencyInfo.userCurrency,
-        currencySymbol: currencyInfo.symbol
+        currency: 'USD',
+        currencySymbol: '$'
       })
     })
 
@@ -161,8 +161,8 @@ export default function CheckoutPage() {
         },
         body: JSON.stringify({
           email: user?.email,
-          amount: getTotalPrice(),
-          currency: 'USD', // Our base prices are in USD
+          amount: getTotalPrice(), // Always send USD base price
+          currency: 'USD',
           country: shippingAddress.country, // User's country for currency conversion
           orderId: order.id,
           callbackUrl: `${window.location.origin}/checkout?verify=paystack`

@@ -11,6 +11,7 @@ import {
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWishlist } from '@/contexts/WishlistContext'
+import MobileNav from '@/components/MobileNav'
 
 interface Product {
   id: string
@@ -28,6 +29,7 @@ interface Product {
   rating?: number
   reviews?: number
   featured?: boolean
+  reviewsList?: any[]
 }
 
 interface CurrencyInfo {
@@ -40,7 +42,7 @@ export default function ProductDetailPage() {
   const params = useParams()
   const router = useRouter()
   const { addItem, getTotalItems } = useCart()
-  const { user, logout } = useAuth()
+  const { user, token, logout } = useAuth()
   const { isInWishlist, toggleWishlist, itemCount: wishlistCount } = useWishlist()
 
   const [product, setProduct] = useState<Product | null>(null)
@@ -54,6 +56,18 @@ export default function ProductDetailPage() {
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([])
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false)
   const [showShareMenu, setShowShareMenu] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  // Add review form and display logic
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [reviewSuccess, setReviewSuccess] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [editingReview, setEditingReview] = useState(false);
+  const [editRating, setEditRating] = useState(0);
+  const [editComment, setEditComment] = useState('');
 
   useEffect(() => {
     if (params.id) {
@@ -62,9 +76,20 @@ export default function ProductDetailPage() {
     }
   }, [params.id])
 
+  // Fetch reviews after loading product
+  useEffect(() => {
+    if (product && product.reviewsList) {
+      setReviews(product.reviewsList);
+    } else if (product && product.id) {
+      fetch(`http://localhost:5000/api/products/${product.id}`)
+        .then(res => res.json())
+        .then(data => setReviews(data.product.reviewsList || []));
+    }
+  }, [product]);
+
   const fetchCurrencyInfo = async () => {
     try {
-      const geoResponse = await fetch('https://ipapi.co/json/')
+      const geoResponse = await fetch('http://localhost:5000/api/geo/country')
       const geoData = await geoResponse.json()
       const country = geoData.country_code || 'US'
 
@@ -189,6 +214,93 @@ export default function ProductDetailPage() {
     }
   }
 
+  const handleReviewSubmit = async (e: any) => {
+    e.preventDefault();
+    setReviewError('');
+    setReviewSuccess('');
+    setSubmittingReview(true);
+    try {
+      const res = await fetch(`http://localhost:5000/api/products/${product?.id}/reviews`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ rating: reviewRating, comment: reviewComment })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setReviewSuccess('Review submitted!');
+        setReviews([...reviews, data.review]);
+        setReviewRating(0);
+        setReviewComment('');
+      } else {
+        setReviewError(data.error || 'Failed to submit review');
+      }
+    } catch (err) {
+      setReviewError('Failed to submit review');
+    }
+    setSubmittingReview(false);
+  };
+
+  const handleEditReview = async (e: any) => {
+    e.preventDefault();
+    setReviewError('');
+    setReviewSuccess('');
+    setSubmittingReview(true);
+    try {
+      const res = await fetch(`http://localhost:5000/api/products/${product?.id}/reviews`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ rating: editRating, comment: editComment })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setReviewSuccess('Review updated!');
+        setReviews(reviews.map(r => (r.user === user?.id || r.user === (user as any)?._id) ? data.review : r));
+        setEditingReview(false);
+      } else {
+        setReviewError(data.error || 'Failed to update review');
+      }
+    } catch (err) {
+      setReviewError('Failed to update review');
+    }
+    setSubmittingReview(false);
+  };
+
+  const handleDeleteReview = async () => {
+    if (!confirm('Are you sure you want to delete your review?')) return;
+    setReviewError('');
+    setReviewSuccess('');
+    try {
+      const res = await fetch(`http://localhost:5000/api/products/${product?.id}/reviews`, {
+        method: 'DELETE',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setReviewSuccess('Review deleted!');
+        setReviews(reviews.filter(r => r.user !== user?.id && r.user !== (user as any)?._id));
+        setEditingReview(false);
+      } else {
+        setReviewError(data.error || 'Failed to delete review');
+      }
+    } catch (err) {
+      setReviewError('Failed to delete review');
+    }
+  };
+
+  const startEditingReview = (r: any) => {
+    setEditingReview(true);
+    setEditRating(r.rating);
+    setEditComment(r.comment);
+  };
+
   if (isLoading) {
     return (
       <div className="product-detail-page">
@@ -217,17 +329,29 @@ export default function ProductDetailPage() {
 
   const stockCount = product.stockQuantity || product.stock || 0
   const isInStock = product.inStock && stockCount > 0
+  const hasUserReviewed = user && reviews.some(r => r.user === user.id || r.user === (user as any)._id);
 
   return (
     <div className="product-detail-page">
+      {/* Mobile Navigation */}
+      <MobileNav isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+
       {/* Navigation */}
       <nav className="nav nav-glass">
         <div className="container">
           <div className="nav-inner">
-            <Link href="/products" className="back-link">
+            <Link href="/products" className="back-link mobile-hide">
               <ArrowLeft size={20} />
               <span>Back to Products</span>
             </Link>
+            
+            {/* Mobile hamburger */}
+            <button className="mobile-menu-btn mobile-only" onClick={() => setMobileNavOpen(true)} aria-label="Open menu">
+              <span></span>
+              <span></span>
+              <span></span>
+            </button>
+            
             <Link href="/" className="brand">
               <div className="brand-icon-wrap">
                 <ShoppingBag size={28} />
@@ -236,7 +360,20 @@ export default function ProductDetailPage() {
                 <div className="brand-name">Easy Shopping</div>
               </div>
             </Link>
-            <div className="nav-links">
+            
+            {/* Mobile cart/wishlist icons */}
+            <div className="mobile-nav-icons mobile-only">
+              <Link href="/wishlist" className="wishlist-link">
+                <Heart size={20} />
+                {wishlistCount > 0 && <span className="cart-badge">{wishlistCount}</span>}
+              </Link>
+              <Link href="/checkout" className="cart-link">
+                <ShoppingCart size={20} />
+                {getTotalItems() > 0 && <span className="cart-badge">{getTotalItems()}</span>}
+              </Link>
+            </div>
+            
+            <div className="nav-links mobile-hide">
               <Link href="/checkout" className="cart-link">
                 <ShoppingCart size={20} />
                 {getTotalItems() > 0 && <span className="cart-badge">{getTotalItems()}</span>}
@@ -467,6 +604,91 @@ export default function ProductDetailPage() {
               </div>
             </section>
           )}
+
+          {/* Reviews Section */}
+          <div className="product-reviews-section">
+            <h3>Customer Reviews</h3>
+            {reviews.length === 0 && <p className="review-empty">No reviews yet.</p>}
+            {reviews.length > 0 && (
+              <ul className="reviews-list">
+                {reviews.map((r, i) => {
+                  const isOwnReview = user && (r.user === user.id || r.user === (user as any)._id);
+                  return (
+                    <li key={i} className="review-item">
+                      <div className="review-header">
+                        <span className="review-name">{r.name}</span>
+                        <span className="review-rating">
+                          {[1,2,3,4,5].map(star => (
+                            <Star key={star} size={14} fill={star <= r.rating ? '#fbbf24' : 'none'} stroke="#fbbf24" />
+                          ))}
+                        </span>
+                        <span className="review-date">{new Date(r.createdAt).toLocaleDateString()}</span>
+                        {isOwnReview && !editingReview && (
+                          <span className="review-actions">
+                            <button type="button" className="btn btn-small" onClick={() => startEditingReview(r)}>Edit</button>
+                            <button type="button" className="btn btn-small btn-danger" onClick={handleDeleteReview}>Delete</button>
+                          </span>
+                        )}
+                      </div>
+                      {isOwnReview && editingReview ? (
+                        <form className="review-form review-edit-form" onSubmit={handleEditReview}>
+                          <div className="form-group">
+                            <label htmlFor="edit-rating">Rating:</label>
+                            <span className="star-input">
+                              {[1,2,3,4,5].map(star => (
+                                <span key={star} className="star-btn" onClick={() => setEditRating(star)}>
+                                  <Star size={20} fill={star <= editRating ? '#fbbf24' : 'none'} stroke="#fbbf24" />
+                                </span>
+                              ))}
+                            </span>
+                          </div>
+                          <div className="form-group">
+                            <label htmlFor="edit-comment">Comment:</label>
+                            <textarea id="edit-comment" value={editComment} onChange={e => setEditComment(e.target.value)} required minLength={5} maxLength={500} placeholder="Update your review..." />
+                          </div>
+                          {reviewError && <div className="form-error">{reviewError}</div>}
+                          {reviewSuccess && <div className="form-success">{reviewSuccess}</div>}
+                          <div className="review-form-actions">
+                            <button className="btn btn-primary" type="submit" disabled={submittingReview || !editRating || !editComment.trim()}>
+                              {submittingReview ? 'Saving...' : 'Save Changes'}
+                            </button>
+                            <button type="button" className="btn btn-secondary" onClick={() => setEditingReview(false)}>Cancel</button>
+                          </div>
+                        </form>
+                      ) : (
+                        <div className="review-comment">{r.comment}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {user && !hasUserReviewed && (
+              <form className="review-form" onSubmit={handleReviewSubmit}>
+                <div className="form-group">
+                  <label htmlFor="review-rating">Rating:</label>
+                  <span className="star-input">
+                    {[1,2,3,4,5].map(star => (
+                      <span key={star} className="star-btn" onClick={() => setReviewRating(star)}>
+                        <Star size={20} fill={star <= reviewRating ? '#fbbf24' : 'none'} stroke="#fbbf24" />
+                      </span>
+                    ))}
+                  </span>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="review-comment">Comment:</label>
+                  <textarea id="review-comment" value={reviewComment} onChange={e => setReviewComment(e.target.value)} required minLength={5} maxLength={500} placeholder="Write your review..." />
+                </div>
+                {reviewError && <div className="form-error">{reviewError}</div>}
+                {reviewSuccess && <div className="form-success">{reviewSuccess}</div>}
+                <button className="btn btn-primary" type="submit" disabled={submittingReview || !reviewRating || !reviewComment.trim()}>
+                  {submittingReview ? 'Submitting...' : 'Submit Review'}
+                </button>
+              </form>
+            )}
+            {user && hasUserReviewed && !editingReview && <div className="review-info">You have already reviewed this product.</div>}
+            {!user && <div className="review-info">Please log in to leave a review.</div>}
+          </div>
         </div>
       </main>
 
