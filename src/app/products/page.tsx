@@ -66,12 +66,12 @@ export default function ProductsPage() {
   const fetchCurrencyInfo = async () => {
     try {
       // Get user's country from backend geo proxy
-      const geoResponse = await fetch('http://localhost:5000/api/geo/country')
+      const geoResponse = await fetch('/api/geo/country')
       const geoData = await geoResponse.json()
       const country = geoData.country_code || 'US'
 
       // Get exchange rate for user's country
-      const rateResponse = await fetch(`http://localhost:5000/api/payments/exchange-rates?country=${country}`)
+      const rateResponse = await fetch(`/api/payments/exchange-rates?country=${country}`)
       if (rateResponse.ok) {
         const rateData = await rateResponse.json()
         setCurrencyInfo({
@@ -92,7 +92,7 @@ export default function ProductsPage() {
 
   const loadProducts = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/products')
+      const response = await fetch('/api/products')
       if (response.ok) {
         const data = await response.json()
         setProducts(data.products || [])

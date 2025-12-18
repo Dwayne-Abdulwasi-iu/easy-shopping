@@ -37,11 +37,11 @@ export default function WishlistPage() {
 
   const fetchCurrencyInfo = async () => {
     try {
-      const geoResponse = await fetch('http://localhost:5000/api/geo/country')
+      const geoResponse = await fetch('/api/geo/country')
       const geoData = await geoResponse.json()
       const country = geoData.country_code || 'US'
 
-      const rateResponse = await fetch(`http://localhost:5000/api/payments/exchange-rates?country=${country}`)
+      const rateResponse = await fetch(`/api/payments/exchange-rates?country=${country}`)
       if (rateResponse.ok) {
         const rateData = await rateResponse.json()
         setCurrencyInfo({

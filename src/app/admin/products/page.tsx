@@ -77,7 +77,7 @@ export default function AdminProductsPage() {
   async function fetchProducts() {
     setIsLoading(true)
     try {
-      const res = await fetch('http://localhost:5000/api/admin/products', {
+      const res = await fetch('/api/admin/products', {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       })
       if (res.ok) {
@@ -147,7 +147,7 @@ export default function AdminProductsPage() {
         stockQuantity: parseInt(String(form.stockQuantity)) || 0,
         inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
       }
-      const res = await fetch('http://localhost:5000/api/admin/products', {
+      const res = await fetch('/api/admin/products', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -175,7 +175,7 @@ export default function AdminProductsPage() {
         stockQuantity: parseInt(String(form.stockQuantity)) || 0,
         inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
       }
-      await fetch(`http://localhost:5000/api/admin/products/${selectedProduct.id}`, {
+      await fetch(`/api/admin/products/${selectedProduct.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -192,7 +192,7 @@ export default function AdminProductsPage() {
     if (!selectedProduct) return
     setModalLoading(true)
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/products/${selectedProduct.id}`, {
+      const res = await fetch(`/api/admin/products/${selectedProduct.id}`, {
         method: 'DELETE',
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       })

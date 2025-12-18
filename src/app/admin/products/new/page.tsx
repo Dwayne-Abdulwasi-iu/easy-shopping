@@ -150,7 +150,7 @@ export default function AddProductPage() {
       });
 
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const response = await fetch("http://localhost:5000/api/admin/products", {
+      const response = await fetch("/api/admin/products", {
         method: "POST",
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {})

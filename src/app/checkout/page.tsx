@@ -47,7 +47,7 @@ function CheckoutContent() {
 
   // Load payment configuration
   useEffect(() => {
-    fetch('http://localhost:5000/api/payments/config')
+    fetch('/api/payments/config')
       .then(res => res.json())
       .then(data => setPaymentConfig(data))
       .catch(err => console.error('Failed to load payment config:', err))
@@ -56,7 +56,7 @@ function CheckoutContent() {
   // Fetch currency info when country changes
   useEffect(() => {
     if (shippingAddress.country) {
-      fetch(`http://localhost:5000/api/payments/exchange-rates?country=${shippingAddress.country}`)
+      fetch(`/api/payments/exchange-rates?country=${shippingAddress.country}`)
         .then(res => res.json())
         .then(data => setCurrencyInfo({
           userCurrency: data.userCurrency,
@@ -110,7 +110,7 @@ function CheckoutContent() {
   async function createOrder() {
     const token = localStorage.getItem('token')
     // Always use USD as base currency for order creation
-    const res = await fetch('http://localhost:5000/api/orders', {
+    const res = await fetch('/api/orders', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -153,7 +153,7 @@ function CheckoutContent() {
       setOrderId(order.id)
 
       // Initialize Paystack payment
-      const res = await fetch('http://localhost:5000/api/payments/paystack/initialize', {
+      const res = await fetch('/api/payments/paystack/initialize', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -189,7 +189,7 @@ function CheckoutContent() {
     const token = localStorage.getItem('token')
 
     try {
-      const res = await fetch(`http://localhost:5000/api/payments/paystack/verify/${reference}`, {
+      const res = await fetch(`/api/payments/paystack/verify/${reference}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       })
 
@@ -227,7 +227,7 @@ function CheckoutContent() {
       setOrderId(order.id)
 
       // Create PayPal order
-      const res = await fetch('http://localhost:5000/api/payments/paypal/create-order', {
+      const res = await fetch('/api/payments/paypal/create-order', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -260,7 +260,7 @@ function CheckoutContent() {
     const token = localStorage.getItem('token')
 
     try {
-      const res = await fetch(`http://localhost:5000/api/payments/paypal/capture-order/${paypalOrderId}`, {
+      const res = await fetch(`/api/payments/paypal/capture-order/${paypalOrderId}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

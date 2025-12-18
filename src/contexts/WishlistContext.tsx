@@ -38,7 +38,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const [itemCount, setItemCount] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
 
-  const API_URL = 'http://localhost:5000/api/wishlist'
+  const API_URL = '/api/wishlist'
 
   const fetchWishlist = useCallback(async () => {
     if (!user || !token) {

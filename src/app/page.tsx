@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ShoppingBag, Globe, Sparkles, Truck, Shield, Star, ChevronRight, ArrowRight } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import MobileNav from '../components/MobileNav'
+import { API_URL } from '@/config/api'
 
 interface CurrencyInfo {
   userCurrency: string
@@ -35,7 +36,7 @@ export default function HomePage() {
 
   const fetchPopularProducts = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/products/popular?limit=4')
+      const response = await fetch('/api/products/popular?limit=4')
       if (response.ok) {
         const data = await response.json()
         setPopularProducts(data)
@@ -47,11 +48,11 @@ export default function HomePage() {
 
   const fetchCurrencyInfo = async () => {
     try {
-      const geoResponse = await fetch('http://localhost:5000/api/geo/country')
+      const geoResponse = await fetch('/api/geo/country')
       const geoData = await geoResponse.json()
       const country = geoData.country_code || 'US'
 
-      const rateResponse = await fetch(`http://localhost:5000/api/payments/exchange-rates?country=${country}`)
+      const rateResponse = await fetch(`/api/payments/exchange-rates?country=${country}`)
       if (rateResponse.ok) {
         const rateData = await rateResponse.json()
         setCurrencyInfo({

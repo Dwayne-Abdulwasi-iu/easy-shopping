@@ -115,7 +115,7 @@ export default function AdminOrdersPage() {
       const params = new URLSearchParams()
       if (filter !== 'all') params.append('fulfillmentStatus', filter)
       
-      const res = await fetch(`http://localhost:5000/api/admin/orders?${params}`, {
+      const res = await fetch(`/api/admin/orders?${params}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       
@@ -159,7 +159,7 @@ export default function AdminOrdersPage() {
     
     try {
       const token = localStorage.getItem('token')
-      const res = await fetch(`http://localhost:5000/api/admin/orders/${selectedOrder._id}/supplier`, {
+      const res = await fetch(`/api/admin/orders/${selectedOrder._id}/supplier`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -189,7 +189,7 @@ export default function AdminOrdersPage() {
     
     try {
       const token = localStorage.getItem('token')
-      const res = await fetch(`http://localhost:5000/api/admin/orders/${selectedOrder._id}/tracking`, {
+      const res = await fetch(`/api/admin/orders/${selectedOrder._id}/tracking`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -217,7 +217,7 @@ export default function AdminOrdersPage() {
   const handleMarkDelivered = async (orderId: string) => {
     try {
       const token = localStorage.getItem('token')
-      const res = await fetch(`http://localhost:5000/api/admin/orders/${orderId}/delivered`, {
+      const res = await fetch(`/api/admin/orders/${orderId}/delivered`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` }
       })

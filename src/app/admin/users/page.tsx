@@ -225,7 +225,7 @@ export default function AdminUsersPage() {
   const fetchUsers = async () => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
     try {
-      const res = await fetch('http://localhost:5000/api/admin/users', {
+      const res = await fetch('/api/admin/users', {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       })
       if (res.ok) {
@@ -240,7 +240,7 @@ export default function AdminUsersPage() {
   const fetchPendingDeletions = async () => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
     try {
-      const res = await fetch('http://localhost:5000/api/admin/users/pending-deletions', {
+      const res = await fetch('/api/admin/users/pending-deletions', {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       })
       if (res.ok) {
@@ -263,7 +263,7 @@ export default function AdminUsersPage() {
         setProcessingDeletionId(userId)
         const token = localStorage.getItem('token')
         try {
-          const res = await fetch(`http://localhost:5000/api/admin/users/${userId}/approve-deletion`, {
+          const res = await fetch(`/api/admin/users/${userId}/approve-deletion`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -299,7 +299,7 @@ export default function AdminUsersPage() {
         setProcessingDeletionId(userId)
         const token = localStorage.getItem('token')
         try {
-          const res = await fetch(`http://localhost:5000/api/admin/users/${userId}/reject-deletion`, {
+          const res = await fetch(`/api/admin/users/${userId}/reject-deletion`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -337,7 +337,7 @@ export default function AdminUsersPage() {
     setLoadingUserDetails(true)
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/users/${userId}`, {
+      const res = await fetch(`/api/admin/users/${userId}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       })
       if (res.ok) {
@@ -428,7 +428,7 @@ export default function AdminUsersPage() {
     
     const token = localStorage.getItem('token')
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/users/${deleteState.user.id}`, {
+      const res = await fetch(`/api/admin/users/${deleteState.user.id}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -466,7 +466,7 @@ export default function AdminUsersPage() {
     
     const token = localStorage.getItem('token')
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/users/${deleteState.user.id}`, {
+      const res = await fetch(`/api/admin/users/${deleteState.user.id}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -520,7 +520,7 @@ export default function AdminUsersPage() {
     const token = localStorage.getItem('token')
     
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/users/${user.id}/toggle-status`, {
+      const res = await fetch(`/api/admin/users/${user.id}/toggle-status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -553,7 +553,7 @@ export default function AdminUsersPage() {
         const token = localStorage.getItem('token')
         
         try {
-          const res = await fetch(`http://localhost:5000/api/admin/users/${user.id}/role`, {
+          const res = await fetch(`/api/admin/users/${user.id}/role`, {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -729,7 +729,7 @@ export default function AdminUsersPage() {
                         >
                           {user.profileImage ? (
                             <img 
-                              src={`http://localhost:5000${user.profileImage}`} 
+                              src={`${user.profileImage}`} 
                               alt={user.name}
                               className="user-avatar-img"
                             />
@@ -839,7 +839,7 @@ export default function AdminUsersPage() {
                       <div className={`mobile-avatar ${user.profileImage ? 'has-image' : ''}`}>
                         {user.profileImage ? (
                           <img 
-                            src={`http://localhost:5000${user.profileImage}`} 
+                            src={`${user.profileImage}`} 
                             alt={user.name}
                           />
                         ) : (
@@ -993,7 +993,7 @@ export default function AdminUsersPage() {
               <div className="user-avatar large">
                 {deleteState.user.profileImage ? (
                   <img 
-                    src={`http://localhost:5000${deleteState.user.profileImage}`} 
+                    src={`${deleteState.user.profileImage}`} 
                     alt={deleteState.user.name}
                     className="user-avatar-img"
                   />
@@ -1102,7 +1102,7 @@ export default function AdminUsersPage() {
             </button>
             <div className="user-image-content">
               <img 
-                src={`http://localhost:5000${viewingImage.profileImage}`} 
+                src={`${viewingImage.profileImage}`} 
                 alt={viewingImage.name}
                 className="user-full-image"
               />
@@ -1151,7 +1151,7 @@ export default function AdminUsersPage() {
                   <div className="user-profile-large">
                     {selectedUser.user.profileImage ? (
                       <img 
-                        src={`http://localhost:5000${selectedUser.user.profileImage}`} 
+                        src={`${selectedUser.user.profileImage}`} 
                         alt={selectedUser.user.name}
                         className="profile-image-large"
                       />
@@ -1329,7 +1329,7 @@ export default function AdminUsersPage() {
                                       onClick={(e) => e.stopPropagation()}
                                     >
                                       {item.productImage ? (
-                                        <img src={item.productImage.startsWith('http') ? item.productImage : `http://localhost:5000${item.productImage}`} alt={item.productName} />
+                                        <img src={item.productImage.startsWith('http') ? item.productImage : `${item.productImage}`} alt={item.productName} />
                                       ) : (
                                         <Package size={24} />
                                       )}

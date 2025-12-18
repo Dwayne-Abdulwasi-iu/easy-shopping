@@ -168,7 +168,7 @@ export default function DashboardPage() {
     setIsLoading(true)
     try {
       const token = localStorage.getItem('token')
-      const res = await fetch('http://localhost:5000/api/orders', {
+      const res = await fetch('/api/orders', {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       })
       if (res.ok) {
@@ -198,7 +198,7 @@ export default function DashboardPage() {
     setIsSavingProfile(true)
     try {
       const token = localStorage.getItem('token')
-      const res = await fetch('http://localhost:5000/api/users/profile', {
+      const res = await fetch('/api/users/profile', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -239,7 +239,7 @@ export default function DashboardPage() {
     setIsChangingPassword(true)
     try {
       const token = localStorage.getItem('token')
-      const res = await fetch('http://localhost:5000/api/users/change-password', {
+      const res = await fetch('/api/users/change-password', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -390,7 +390,7 @@ export default function DashboardPage() {
         const formData = new FormData()
         formData.append('profileImage', blob, 'profile.jpg')
 
-        const res = await fetch('http://localhost:5000/api/users/profile/image', {
+        const res = await fetch('/api/users/profile/image', {
           method: 'POST',
           headers: {
             ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -432,7 +432,7 @@ export default function DashboardPage() {
     setIsUploadingImage(true)
     try {
       const token = localStorage.getItem('token')
-      const res = await fetch('http://localhost:5000/api/users/profile/image', {
+      const res = await fetch('/api/users/profile/image', {
         method: 'DELETE',
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {})
@@ -575,7 +575,7 @@ export default function DashboardPage() {
               >
                 {profileImage ? (
                   <img 
-                    src={`http://localhost:5000${profileImage}`} 
+                    src={`${profileImage}`} 
                     alt={displayName}
                     className="avatar-image"
                   />
@@ -1448,7 +1448,7 @@ export default function DashboardPage() {
             </button>
             <div className="image-modal-content">
               <img 
-                src={`http://localhost:5000${profileImage}`} 
+                src={`${profileImage}`} 
                 alt={displayName}
                 className="image-modal-img"
               />
@@ -1595,7 +1595,7 @@ export default function DashboardPage() {
             <div className="confirm-modal-preview">
               {profileImage && (
                 <img 
-                  src={`http://localhost:5000${profileImage}`} 
+                  src={`${profileImage}`} 
                   alt="Current profile"
                   className="confirm-preview-image"
                 />

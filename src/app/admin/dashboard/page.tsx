@@ -140,16 +140,16 @@ export default function AdminDashboard() {
       setRefreshing(true)
       
       const [statsRes, ordersRes, salesRes, usersRes] = await Promise.all([
-        fetch('http://localhost:5000/api/admin/stats', {
+        fetch('/api/admin/stats', {
           headers: { 'Authorization': `Bearer ${token}` }
         }),
-        fetch('http://localhost:5000/api/admin/orders', {
+        fetch('/api/admin/orders', {
           headers: { 'Authorization': `Bearer ${token}` }
         }),
-        fetch('http://localhost:5000/api/admin/sales', {
+        fetch('/api/admin/sales', {
           headers: { 'Authorization': `Bearer ${token}` }
         }),
-        fetch('http://localhost:5000/api/admin/users', {
+        fetch('/api/admin/users', {
           headers: { 'Authorization': `Bearer ${token}` }
         })
       ])
