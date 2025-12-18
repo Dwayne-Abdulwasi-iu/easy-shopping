@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { ShoppingCart, CheckCircle, Loader2, CreditCard, Home, ArrowLeft, MapPin } from 'lucide-react'
 import { API_URL } from '@/config/api'
+import { COUNTRIES } from '@/utils/countries'
 
 interface PaymentConfig {
   paystack: {
@@ -659,16 +660,11 @@ function CheckoutContent() {
                   className="country-select"
                 >
                   <option value="">Select Country *</option>
-                  <option value="NG">Nigeria</option>
-                  <option value="GH">Ghana</option>
-                  <option value="KE">Kenya</option>
-                  <option value="ZA">South Africa</option>
-                  <option value="EG">Egypt</option>
-                  <option value="US">United States</option>
-                  <option value="GB">United Kingdom</option>
-                  <option value="CA">Canada</option>
-                  <option value="DE">Germany</option>
-                  <option value="FR">France</option>
+                  {COUNTRIES.map(country => (
+                    <option key={country.code} value={country.code}>
+                      {country.name}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

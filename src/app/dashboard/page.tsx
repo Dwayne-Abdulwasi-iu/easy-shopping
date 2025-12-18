@@ -1079,13 +1079,18 @@ export default function DashboardPage() {
                       <div className="form-row">
                         <div className="form-group">
                           <label>Country</label>
-                          <input
-                            type="text"
-                            placeholder="Country"
+                          <select
                             value={addressForm.country}
                             onChange={e => setAddressForm({...addressForm, country: e.target.value})}
                             required
-                          />
+                          >
+                            <option value="">Select Country</option>
+                            {COUNTRIES.map(country => (
+                              <option key={country.code} value={country.code}>
+                                {country.name}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                         <div className="form-group">
                           <label>ZIP/Postal Code</label>
@@ -1313,11 +1318,17 @@ export default function DashboardPage() {
                       </div>
                       <div className="form-group">
                         <label>Country</label>
-                        <input
-                          type="text"
+                        <select
                           value={profileForm.country}
                           onChange={e => setProfileForm({...profileForm, country: e.target.value})}
-                        />
+                        >
+                          <option value="">Select Country</option>
+                          {COUNTRIES.map(country => (
+                            <option key={country.code} value={country.name}>
+                              {country.name}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                     <div className="form-actions">
