@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useWishlist } from '@/contexts/WishlistContext'
+import { API_URL } from '@/config/api'
 import {
   User, ShoppingBag, Package, Heart, MapPin, Settings, LogOut,
   ChevronRight, Edit2, Camera, Eye, EyeOff, Check, X, Loader2,
@@ -42,14 +43,14 @@ interface Order {
 }
 
 interface Address {
-  id: string
-  label: string
-  street: string
+  _id: string
+  fullName: string
+  phone: string
+  address: string
   city: string
   state: string
   country: string
-  zipCode: string
-  phone: string
+  postalCode: string
   isDefault: boolean
 }
 
@@ -94,10 +95,15 @@ export default function DashboardPage() {
   const [isAddingAddress, setIsAddingAddress] = useState(false)
   const [editingAddress, setEditingAddress] = useState<Address | null>(null)
   const [addressForm, setAddressForm] = useState({
-    label: '',
-    street: '',
+    fullName: '',
+    phone: '',
+    address: '',
     city: '',
     state: '',
+    country: '',
+    postalCode: '',
+    isDefault: false
+  })
     country: '',
     zipCode: '',
     phone: '',
@@ -182,16 +188,78 @@ export default function DashboardPage() {
     }
   }
 
-  const loadAddresses = () => {
-    const saved = localStorage.getItem('userAddresses')
-    if (saved) {
-      setAddresses(JSON.parse(saved))
+  const loadAddresses = async () => {
+    try {
+      const token = localStorage.getItem('token')
+      const res = await fetch(`${API_URL}/api/addresses`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+      const data = await res.json()
+      setAddresses(data.addresses || [])
+    } catch (error) {
+      console.error('Failed to load addresses:', error)
     }
   }
 
-  const saveAddresses = (newAddresses: Address[]) => {
-    localStorage.setItem('userAddresses', JSON.stringify(newAddresses))
-    setAddresses(newAddresses)
+  const saveAddress = async (addressData: Partial<Address>, isEdit: boolean = false) => {
+    try {
+      const token = localStorage.getItem('token')
+      const url = isEdit && editingAddress 
+        ? `${API_URL}/api/addresses/${editingAddress._id}`
+        : `${API_URL}/api/addresses`
+      
+      const method = isEdit ? 'PUT' : 'POST'
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(addressData)
+      })
+
+      if (res.ok) {
+        await loadAddresses()
+        return true
+      }
+      return false
+    } catch (error) {
+      console.error('Failed to save address:', error)
+      return false
+    }
+  }
+
+  const deleteAddress = async (id: string) => {
+    try {
+      const token = localStorage.getItem('token')
+      await fetch(`${API_URL}/api/addresses/${id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+      await loadAddresses()
+    } catch (error) {
+      console.error('Failed to delete address:', error)
+    }
+  }
+
+  const setDefaultAddress = async (id: string) => {
+    try {
+      const token = localStorage.getItem('token')
+      await fetch(`${API_URL}/api/addresses/${id}/default`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+      await loadAddresses()
+    } catch (error) {
+      console.error('Failed to set default address:', error)
+    }
   }
 
   const handleSaveProfile = async () => {
@@ -460,41 +528,27 @@ export default function DashboardPage() {
     }
   }
 
-  const handleSaveAddress = () => {
-    if (editingAddress) {
-      const updated = addresses.map(a => 
-        a.id === editingAddress.id ? { ...addressForm, id: a.id } : a
-      )
-      if (addressForm.isDefault) {
-        updated.forEach(a => { if (a.id !== editingAddress.id) a.isDefault = false })
-      }
-      saveAddresses(updated)
-    } else {
-      const newAddress: Address = {
-        ...addressForm,
-        id: Date.now().toString()
-      }
-      if (newAddress.isDefault || addresses.length === 0) {
-        newAddress.isDefault = true
-        addresses.forEach(a => a.isDefault = false)
-      }
-      saveAddresses([...addresses, newAddress])
-    }
+  const handleSaveAddress = async () => {
+    const success = await saveAddress(addressForm, !!editingAddress)
     
-    setIsAddingAddress(false)
-    setEditingAddress(null)
-    setAddressForm({
-      label: '', street: '', city: '', state: '',
-      country: '', zipCode: '', phone: '', isDefault: false
-    })
+    if (success) {
+      setIsAddingAddress(false)
+      setEditingAddress(null)
+      setAddressForm({
+        fullName: '', phone: '', address: '', city: '', state: '',
+        country: '', postalCode: '', isDefault: false
+      })
+    }
   }
 
-  const handleDeleteAddress = (id: string) => {
-    const filtered = addresses.filter(a => a.id !== id)
-    if (filtered.length > 0 && !filtered.some(a => a.isDefault)) {
-      filtered[0].isDefault = true
+  const handleDeleteAddress = async (id: string) => {
+    if (confirm('Are you sure you want to delete this address?')) {
+      await deleteAddress(id)
     }
-    saveAddresses(filtered)
+  }
+
+  const handleSetDefaultAddress = async (id: string) => {
+    await setDefaultAddress(id)
   }
 
   const getStatusIcon = (status: string) => {
@@ -979,12 +1033,12 @@ export default function DashboardPage() {
                     <h2>{editingAddress ? 'Edit Address' : 'Add New Address'}</h2>
                     <form className="address-form" onSubmit={e => { e.preventDefault(); handleSaveAddress(); }}>
                       <div className="form-group">
-                        <label>Address Label</label>
+                        <label>Full Name</label>
                         <input
                           type="text"
-                          placeholder="e.g., Home, Office"
-                          value={addressForm.label}
-                          onChange={e => setAddressForm({...addressForm, label: e.target.value})}
+                          placeholder="John Doe"
+                          value={addressForm.fullName}
+                          onChange={e => setAddressForm({...addressForm, fullName: e.target.value})}
                           required
                         />
                       </div>
@@ -993,8 +1047,8 @@ export default function DashboardPage() {
                         <input
                           type="text"
                           placeholder="123 Main Street"
-                          value={addressForm.street}
-                          onChange={e => setAddressForm({...addressForm, street: e.target.value})}
+                          value={addressForm.address}
+                          onChange={e => setAddressForm({...addressForm, address: e.target.value})}
                           required
                         />
                       </div>
@@ -1036,8 +1090,8 @@ export default function DashboardPage() {
                           <input
                             type="text"
                             placeholder="12345"
-                            value={addressForm.zipCode}
-                            onChange={e => setAddressForm({...addressForm, zipCode: e.target.value})}
+                            value={addressForm.postalCode}
+                            onChange={e => setAddressForm({...addressForm, postalCode: e.target.value})}
                             required
                           />
                         </div>
@@ -1078,16 +1132,24 @@ export default function DashboardPage() {
               {addresses.length > 0 ? (
                 <div className="addresses-grid">
                   {addresses.map(address => (
-                    <div key={address.id} className={`address-card ${address.isDefault ? 'default' : ''}`}>
+                    <div key={address._id} className={`address-card ${address.isDefault ? 'default' : ''}`}>
                       {address.isDefault && <span className="default-badge">Default</span>}
-                      <h3>{address.label}</h3>
+                      <h3>{address.fullName}</h3>
                       <p className="address-text">
-                        {address.street}<br />
-                        {address.city}, {address.state} {address.zipCode}<br />
+                        {address.address}<br />
+                        {address.city}, {address.state} {address.postalCode}<br />
                         {address.country}
                       </p>
                       <p className="address-phone">{address.phone}</p>
                       <div className="address-actions">
+                        {!address.isDefault && (
+                          <button 
+                            className="btn-secondary"
+                            onClick={() => handleSetDefaultAddress(address._id)}
+                          >
+                            Set as Default
+                          </button>
+                        )}
                         <button 
                           className="btn-icon"
                           title="Edit address"
@@ -1101,7 +1163,7 @@ export default function DashboardPage() {
                         <button 
                           className="btn-icon danger"
                           title="Delete address"
-                          onClick={() => handleDeleteAddress(address.id)}
+                          onClick={() => handleDeleteAddress(address._id)}
                         >
                           <Trash2 size={16} />
                         </button>
