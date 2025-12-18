@@ -54,16 +54,16 @@ export default function EditProductPage() {
     fetchProduct();
   }, [params.id]);
 
-  function handleFormChange(e) {
+  function handleFormChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const { name, value, type, checked } = e.target;
     setForm((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
     }));
     if (name === "imageUrl") setImagePreview(value);
   }
 
-  async function handleEditProduct(e) {
+  async function handleEditProduct(e: React.FormEvent) {
     e.preventDefault();
     setModalLoading(true);
     try {
