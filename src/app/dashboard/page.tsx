@@ -167,6 +167,13 @@ export default function DashboardPage() {
       if (user.profileImage) {
         setProfileImage(user.profileImage)
       }
+      
+      // Check for tab query parameter
+      const urlParams = new URLSearchParams(window.location.search)
+      const tab = urlParams.get('tab')
+      if (tab && ['overview', 'orders', 'addresses', 'wishlist', 'settings'].includes(tab)) {
+        setActiveTab(tab)
+      }
     }
   }, [user])
 

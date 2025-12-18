@@ -536,7 +536,7 @@ function CheckoutContent() {
               <div className="address-selection">
                 <div className="saved-addresses-header">
                   <h3>Select Delivery Address</h3>
-                  <Link href="/dashboard/addresses" className="manage-addresses-link">
+                  <Link href="/dashboard?tab=addresses" className="manage-addresses-link">
                     Manage Addresses
                   </Link>
                 </div>
@@ -586,7 +586,7 @@ function CheckoutContent() {
                 {savedAddresses.length === 0 && (
                   <div className="no-address-notice">
                     <p>You don't have any saved addresses yet.</p>
-                    <Link href="/dashboard/addresses" className="btn-secondary">
+                    <Link href="/dashboard?tab=addresses" className="btn-secondary">
                       Go to Address Book
                     </Link>
                     <span className="divider-text">or enter address below</span>
