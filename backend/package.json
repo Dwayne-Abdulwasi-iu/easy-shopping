@@ -10,7 +10,14 @@
     "seed": "npx ts-node src/seed.ts"
   },
   "dependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.24",
+    "@types/geoip-lite": "^1.4.4",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.0.0",
+    "@types/node": "^20.8.0",
+    "@types/nodemailer": "^6.4.21",
     "axios": "^1.6.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
@@ -22,18 +29,11 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.0.1",
     "multer": "^2.0.2",
-    "nodemailer": "^7.0.11"
+    "nodemailer": "^7.0.11",
+    "typescript": "^5.2.0"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
-    "@types/cors": "^2.8.19",
-    "@types/express": "^4.17.24",
-    "@types/geoip-lite": "^1.4.4",
-    "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^20.8.0",
-    "@types/nodemailer": "^6.4.21",
     "nodemon": "^3.0.1",
-    "ts-node": "^10.9.0",
-    "typescript": "^5.2.0"
+    "ts-node": "^10.9.0"
   }
 }
