@@ -104,11 +104,6 @@ export default function DashboardPage() {
     postalCode: '',
     isDefault: false
   })
-    country: '',
-    zipCode: '',
-    phone: '',
-    isDefault: false
-  })
 
   // Notification settings
   const [notifications, setNotifications] = useState({
