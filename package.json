@@ -9,7 +9,7 @@
     "build": "npm run frontend:build && npm run backend:build",
     "frontend:build": "next build",
     "backend:build": "cd backend && npm run build",
-    "start": "npm run frontend:start",
+    "start": "concurrently \"npm run frontend:start\" \"npm run backend:start\"",
     "frontend:start": "next start",
     "backend:start": "cd backend && npm run start"
   },
