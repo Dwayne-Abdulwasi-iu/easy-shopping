@@ -54,7 +54,7 @@ const saleSchema = new Schema<ISale>({
   marketplace: {
     type: String,
     required: true,
-    enum: ['AliExpress', 'Temu', 'Amazon', 'eBay', 'Walmart', 'Other']
+    enum: ['AliExpress', 'Temu', 'Amazon', 'eBay', 'Walmart', 'Direct', 'Other']
   },
   marketplaceOrderId: {
     type: String,
