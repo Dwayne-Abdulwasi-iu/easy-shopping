@@ -5,6 +5,7 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "nodemon src/server.ts",
+    "prebuild": "npm install",
     "build": "tsc",
     "start": "node dist/server.js",
     "seed": "npx ts-node src/seed.ts"
