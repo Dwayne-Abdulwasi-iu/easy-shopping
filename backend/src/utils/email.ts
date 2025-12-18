@@ -109,6 +109,15 @@ const getTransporter = () => {
 // Verify transporter connection
 export const verifyEmailConnection = async (): Promise<boolean> => {
   try {
+    const config = getEmailConfig();
+    
+    // Skip verification for SendGrid and Mailgun (API-based, no need to verify SMTP)
+    if (config.provider === 'sendgrid' || config.provider === 'mailgun') {
+      console.log(`✅ Email provider configured: ${config.provider.toUpperCase()}`);
+      return true;
+    }
+    
+    // Only verify SMTP connections (Gmail, custom SMTP)
     await getTransporter().verify();
     console.log('✅ Email server connection verified');
     return true;
