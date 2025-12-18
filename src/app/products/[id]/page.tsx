@@ -12,6 +12,7 @@ import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWishlist } from '@/contexts/WishlistContext'
 import MobileNav from '@/components/MobileNav'
+import { API_URL } from '@/config/api'
 
 interface Product {
   id: string
@@ -81,7 +82,7 @@ export default function ProductDetailPage() {
     if (product && product.reviewsList) {
       setReviews(product.reviewsList);
     } else if (product && product.id) {
-      fetch(`http://localhost:5000/api/products/${product.id}`)
+      fetch(`${API_URL}/api/products/${product.id}`)
         .then(res => res.json())
         .then(data => setReviews(data.product.reviewsList || []));
     }
@@ -89,11 +90,11 @@ export default function ProductDetailPage() {
 
   const fetchCurrencyInfo = async () => {
     try {
-      const geoResponse = await fetch('http://localhost:5000/api/geo/country')
+      const geoResponse = await fetch(`${API_URL}/api/geo/country`)
       const geoData = await geoResponse.json()
       const country = geoData.country_code || 'US'
 
-      const rateResponse = await fetch(`http://localhost:5000/api/payments/exchange-rates?country=${country}`)
+      const rateResponse = await fetch(`${API_URL}/api/payments/exchange-rates?country=${country}`)
       if (rateResponse.ok) {
         const rateData = await rateResponse.json()
         setCurrencyInfo({
@@ -116,7 +117,7 @@ export default function ProductDetailPage() {
     setIsLoading(true)
     setError('')
     try {
-      const response = await fetch(`http://localhost:5000/api/products/${productId}`)
+      const response = await fetch(`${API_URL}/api/products/${productId}`)
       if (response.ok) {
         const data = await response.json()
         setProduct(data.product)
@@ -135,7 +136,7 @@ export default function ProductDetailPage() {
 
   const loadRelatedProducts = async (category: string, currentId: string) => {
     try {
-      const response = await fetch(`http://localhost:5000/api/products?category=${category}&limit=4`)
+      const response = await fetch(`${API_URL}/api/products?category=${category}&limit=4`)
       if (response.ok) {
         const data = await response.json()
         setRelatedProducts((data.products || []).filter((p: Product) => p.id !== currentId).slice(0, 4))

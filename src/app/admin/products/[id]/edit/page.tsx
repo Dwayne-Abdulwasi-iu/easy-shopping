@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Upload, Image, Link as LinkIcon, Tag, DollarSign } from "lucide-react";
+import { API_URL } from "@/config/api";
+import { API_URL } from "@/config/api";
 
 const CATEGORIES = [
   { value: "electronics", label: "Electronics", icon: "📱" },
@@ -38,7 +40,7 @@ export default function EditProductPage() {
     async function fetchProduct() {
       if (!params.id) return;
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const res = await fetch(`http://localhost:5000/api/admin/products/${params.id}`, {
+      const res = await fetch(`${API_URL}/api/admin/products/${params.id}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.ok) {
@@ -75,7 +77,7 @@ export default function EditProductPage() {
         stockQuantity: parseInt(String(form.stockQuantity)) || 0,
         inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
       };
-      const res = await fetch(`http://localhost:5000/api/admin/products/${params.id}`, {
+      const res = await fetch(`${API_URL}/api/admin/products/${params.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
