@@ -40,7 +40,9 @@ import { verifyEmailConnection } from './utils/email';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+// Backend always uses port 5000 internally (Next.js proxies to it)
+// Next.js uses the PORT environment variable (10000 on Render)
+const PORT = 5000;
 
 // Security middleware - Allow multiple origins
 const allowedOrigins = [
