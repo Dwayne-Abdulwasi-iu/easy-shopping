@@ -4,8 +4,9 @@ import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
-import { ShoppingCart, CheckCircle, Loader2, CreditCard, Home, ArrowLeft } from 'lucide-react'
+import { useSearchParams, useRouter } from 'next/navigation'
+import { ShoppingCart, CheckCircle, Loader2, CreditCard, Home, ArrowLeft, MapPin } from 'lucide-react'
+import { API_URL } from '@/config/api'
 
 interface PaymentConfig {
   paystack: {
@@ -25,15 +26,31 @@ interface CurrencyInfo {
   symbol: string
 }
 
+interface SavedAddress {
+  _id: string
+  fullName: string
+  phone: string
+  address: string
+  city: string
+  state: string
+  country: string
+  postalCode: string
+  isDefault: boolean
+}
+
 function CheckoutContent() {
   const { items, getTotalPrice, clearCart, updateQuantity, removeItem } = useCart()
   const { user } = useAuth()
   const searchParams = useSearchParams()
+  const router = useRouter()
   
   const [step, setStep] = useState<'cart' | 'payment' | 'processing' | 'complete'>('cart')
   const [orderId, setOrderId] = useState<string | null>(null)
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null)
   const [currencyInfo, setCurrencyInfo] = useState<CurrencyInfo>({ userCurrency: 'USD', rate: 1, symbol: '$' })
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([])
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
+  const [useNewAddress, setUseNewAddress] = useState(false)
   const [shippingAddress, setShippingAddress] = useState({
     fullName: '',
     address: '',
@@ -45,6 +62,36 @@ function CheckoutContent() {
   })
   const [paymentMethod, setPaymentMethod] = useState('paystack')
   const [paymentError, setPaymentError] = useState<string | null>(null)
+
+  // Load saved addresses
+  useEffect(() => {
+    if (user) {
+      fetchSavedAddresses()
+    }
+  }, [user])
+
+  const fetchSavedAddresses = async () => {
+    try {
+      const token = localStorage.getItem('token')
+      const res = await fetch(`${API_URL}/api/addresses`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+      const data = await res.json()
+      setSavedAddresses(data.addresses || [])
+      
+      // Auto-select default address
+      const defaultAddr = data.addresses?.find((addr: SavedAddress) => addr.isDefault)
+      if (defaultAddr) {
+        setSelectedAddressId(defaultAddr._id)
+      } else if (data.addresses?.length === 0) {
+        setUseNewAddress(true)
+      }
+    } catch (error) {
+      console.error('Failed to fetch addresses:', error)
+    }
+  }
 
   // Load payment configuration
   useEffect(() => {
@@ -99,18 +146,48 @@ function CheckoutContent() {
     setShippingAddress(prev => ({ ...prev, [e.target.name]: e.target.value }))
   }
 
+  const getSelectedAddress = (): typeof shippingAddress | null => {
+    if (useNewAddress) {
+      return shippingAddress
+    }
+    
+    const selected = savedAddresses.find(addr => addr._id === selectedAddressId)
+    if (selected) {
+      return {
+        fullName: selected.fullName,
+        phone: selected.phone,
+        address: selected.address,
+        city: selected.city,
+        state: selected.state,
+        country: selected.country,
+        postalCode: selected.postalCode
+      }
+    }
+    
+    return null
+  }
+
   const isAddressValid = () => {
-    return shippingAddress.fullName && 
-           shippingAddress.address && 
-           shippingAddress.city && 
-           shippingAddress.state && 
-           shippingAddress.country && 
-           shippingAddress.phone
+    if (useNewAddress) {
+      return shippingAddress.fullName && 
+             shippingAddress.address && 
+             shippingAddress.city && 
+             shippingAddress.state && 
+             shippingAddress.country && 
+             shippingAddress.phone
+    }
+    return selectedAddressId !== null
   }
 
   // Create order first, then process payment
   async function createOrder() {
     const token = localStorage.getItem('token')
+    const addressToUse = getSelectedAddress()
+    
+    if (!addressToUse) {
+      throw new Error('Please select or enter a shipping address')
+    }
+    
     // Always use USD as base currency for order creation
     const res = await fetch('/api/orders', {
       method: 'POST',
@@ -121,7 +198,7 @@ function CheckoutContent() {
       body: JSON.stringify({
         items: items.map(i => ({ productId: i.id, quantity: i.quantity })),
         paymentMethod,
-        shippingAddress,
+        shippingAddress: addressToUse,
         currency: 'USD',
         currencySymbol: '$'
       })
@@ -453,8 +530,70 @@ function CheckoutContent() {
               </div>
             )}
 
-            <h2>Shipping Details</h2>
-            <div className="shipping-form">
+            <h2><MapPin size={24} /> Shipping Address</h2>
+
+            {savedAddresses.length > 0 && (
+              <div className="address-selection">
+                <div className="saved-addresses-header">
+                  <h3>Select Delivery Address</h3>
+                  <Link href="/dashboard/addresses" className="manage-addresses-link">
+                    Manage Addresses
+                  </Link>
+                </div>
+
+                <div className="saved-addresses-list">
+                  {savedAddresses.map((addr) => (
+                    <label key={addr._id} className={`saved-address-card ${selectedAddressId === addr._id && !useNewAddress ? 'selected' : ''}`}>
+                      <input
+                        type="radio"
+                        name="addressSelection"
+                        value={addr._id}
+                        checked={selectedAddressId === addr._id && !useNewAddress}
+                        onChange={() => {
+                          setSelectedAddressId(addr._id)
+                          setUseNewAddress(false)
+                        }}
+                      />
+                      <div className="address-info">
+                        {addr.isDefault && <span className="default-badge">Default</span>}
+                        <p className="address-name">{addr.fullName}</p>
+                        <p className="address-details">{addr.address}</p>
+                        <p className="address-details">{addr.city}, {addr.state} {addr.postalCode}</p>
+                        <p className="address-details">{addr.country}</p>
+                        <p className="address-phone">📞 {addr.phone}</p>
+                      </div>
+                    </label>
+                  ))}
+
+                  <label className={`saved-address-card new-address ${useNewAddress ? 'selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="addressSelection"
+                      checked={useNewAddress}
+                      onChange={() => setUseNewAddress(true)}
+                    />
+                    <div className="address-info">
+                      <p className="address-name">+ Use a new address</p>
+                      <p className="address-details">Enter a different delivery address</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {(useNewAddress || savedAddresses.length === 0) && (
+              <>
+                {savedAddresses.length === 0 && (
+                  <div className="no-address-notice">
+                    <p>You don't have any saved addresses yet.</p>
+                    <Link href="/dashboard/addresses" className="btn-secondary">
+                      Go to Address Book
+                    </Link>
+                    <span className="divider-text">or enter address below</span>
+                  </div>
+                )}
+
+                <div className="shipping-form">
               <div className="form-row">
                 <input 
                   type="text" 
@@ -533,6 +672,8 @@ function CheckoutContent() {
                 </select>
               </div>
             </div>
+              </>
+            )}
 
             <h2>Payment Method</h2>
             <div className="payment-methods">
@@ -774,6 +915,110 @@ function CheckoutContent() {
           border-radius: 8px;
           font-size: 14px;
           background: white;
+        }
+        .address-selection {
+          margin-bottom: 2rem;
+        }
+        .saved-addresses-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 1rem;
+        }
+        .saved-addresses-header h3 {
+          margin: 0;
+          font-size: 1.1rem;
+          color: #fff;
+        }
+        .manage-addresses-link {
+          color: #fff;
+          text-decoration: underline;
+          font-size: 0.9rem;
+          opacity: 0.9;
+        }
+        .manage-addresses-link:hover {
+          opacity: 1;
+        }
+        .saved-addresses-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.75rem;
+        }
+        .saved-address-card {
+          display: flex;
+          gap: 1rem;
+          padding: 1rem;
+          background: rgba(255, 255, 255, 0.1);
+          border: 2px solid rgba(255, 255, 255, 0.2);
+          border-radius: 12px;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .saved-address-card:hover {
+          background: rgba(255, 255, 255, 0.15);
+          border-color: rgba(255, 255, 255, 0.3);
+        }
+        .saved-address-card.selected {
+          background: rgba(139, 92, 246, 0.2);
+          border-color: #8b5cf6;
+        }
+        .saved-address-card input[type="radio"] {
+          margin-top: 0.25rem;
+          width: 20px;
+          height: 20px;
+          cursor: pointer;
+        }
+        .address-info {
+          flex: 1;
+        }
+        .default-badge {
+          display: inline-block;
+          background: #8b5cf6;
+          color: white;
+          padding: 0.125rem 0.5rem;
+          border-radius: 999px;
+          font-size: 0.7rem;
+          margin-bottom: 0.25rem;
+        }
+        .address-name {
+          margin: 0 0 0.25rem;
+          font-weight: 600;
+          color: #fff;
+          font-size: 1rem;
+        }
+        .address-details {
+          margin: 0.125rem 0;
+          color: rgba(255, 255, 255, 0.8);
+          font-size: 0.875rem;
+        }
+        .address-phone {
+          margin: 0.5rem 0 0;
+          color: #c4b5fd;
+          font-size: 0.875rem;
+        }
+        .new-address .address-name {
+          color: #c4b5fd;
+        }
+        .new-address .address-details {
+          font-size: 0.8rem;
+          opacity: 0.7;
+        }
+        .no-address-notice {
+          background: rgba(255, 255, 255, 0.1);
+          padding: 1.5rem;
+          border-radius: 12px;
+          text-align: center;
+          margin-bottom: 1.5rem;
+        }
+        .no-address-notice p {
+          color: #fff;
+          margin-bottom: 1rem;
+        }
+        .divider-text {
+          display: block;
+          color: rgba(255, 255, 255, 0.6);
+          margin: 1rem 0;
+          font-size: 0.9rem;
         }
       `}</style>
     </div>

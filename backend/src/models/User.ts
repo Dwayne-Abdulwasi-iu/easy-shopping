@@ -1,6 +1,18 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
+export interface IAddress {
+  _id?: mongoose.Types.ObjectId;
+  fullName: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  postalCode: string;
+  isDefault: boolean;
+}
+
 export interface IUser extends Document {
   _id: mongoose.Types.ObjectId;
   name: string;
@@ -12,6 +24,7 @@ export interface IUser extends Document {
   status: 'active' | 'inactive';
   isMainAdmin: boolean;
   emailVerified: boolean;
+  addresses: IAddress[];
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -62,7 +75,41 @@ const userSchema = new Schema<IUser>({
   emailVerified: {
     type: Boolean,
     default: false
-  }
+  },
+  addresses: [{
+    fullName: {
+      type: String,
+      required: true
+    },
+    phone: {
+      type: String,
+      required: true
+    },
+    address: {
+      type: String,
+      required: true
+    },
+    city: {
+      type: String,
+      required: true
+    },
+    state: {
+      type: String,
+      required: true
+    },
+    country: {
+      type: String,
+      required: true
+    },
+    postalCode: {
+      type: String,
+      required: true
+    },
+    isDefault: {
+      type: Boolean,
+      default: false
+    }
+  }]
 }, {
   timestamps: true
 });
