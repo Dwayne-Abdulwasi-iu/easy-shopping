@@ -26,7 +26,7 @@ interface CurrencyInfo {
 }
 
 function CheckoutContent() {
-  const { items, getTotalPrice, clearCart } = useCart()
+  const { items, getTotalPrice, clearCart, updateQuantity, removeItem } = useCart()
   const { user } = useAuth()
   const searchParams = useSearchParams()
   
@@ -38,6 +38,7 @@ function CheckoutContent() {
     fullName: '',
     address: '',
     city: '',
+    state: '',
     country: '',
     postalCode: '',
     phone: ''
@@ -102,6 +103,7 @@ function CheckoutContent() {
     return shippingAddress.fullName && 
            shippingAddress.address && 
            shippingAddress.city && 
+           shippingAddress.state && 
            shippingAddress.country && 
            shippingAddress.phone
   }
@@ -373,9 +375,33 @@ function CheckoutContent() {
                       <img src={item.image} alt={item.name} />
                       <div className="item-details">
                         <h4>{item.name}</h4>
-                        <p>Qty: {item.quantity}</p>
+                        <div className="quantity-controls">
+                          <button 
+                            className="qty-btn"
+                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                            disabled={item.quantity <= 1}
+                          >
+                            −
+                          </button>
+                          <span className="qty-display">{item.quantity}</span>
+                          <button 
+                            className="qty-btn"
+                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          >
+                            +
+                          </button>
+                        </div>
                       </div>
-                      <div className="item-price">{formatLocalPrice(item.price * item.quantity)}</div>
+                      <div className="item-price-section">
+                        <div className="item-price">{formatLocalPrice(item.price * item.quantity)}</div>
+                        <button 
+                          className="remove-btn"
+                          onClick={() => removeItem(item.id)}
+                          title="Remove from cart"
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -460,13 +486,32 @@ function CheckoutContent() {
                 />
                 <input 
                   type="text" 
-                  name="postalCode" 
-                  placeholder="Postal Code" 
-                  value={shippingAddress.postalCode} 
+                  name="state" 
+                  placeholder="State/Province *" 
+                  value={shippingAddress.state} 
                   onChange={handleAddressChange} 
+                  required 
                 />
               </div>
               <div className="form-row two-col">
+                <input 
+                  type="text" 
+                  name="postalCode" 
+                  placeholder="Postal Code *" 
+                  value={shippingAddress.postalCode} 
+                  onChange={handleAddressChange} 
+                  required 
+                />
+                <input 
+                  type="tel" 
+                  name="phone" 
+                  placeholder="Phone Number *" 
+                  value={shippingAddress.phone} 
+                  onChange={handleAddressChange} 
+                  required 
+                />
+              </div>
+              <div className="form-row">
                 <select 
                   name="country" 
                   value={shippingAddress.country} 
@@ -486,14 +531,6 @@ function CheckoutContent() {
                   <option value="DE">Germany</option>
                   <option value="FR">France</option>
                 </select>
-                <input 
-                  type="tel" 
-                  name="phone" 
-                  placeholder="Phone Number *" 
-                  value={shippingAddress.phone} 
-                  onChange={handleAddressChange} 
-                  required 
-                />
               </div>
             </div>
 
