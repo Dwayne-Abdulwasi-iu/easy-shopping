@@ -19,7 +19,7 @@ router.get('/popular', asyncHandler(async (req: any, res: any) => {
   
   // Calculate popularity score: (purchases * 10) + (views * 1)
   // Prioritize purchases over views
-  const products = await Product.aggregate([
+  let products = await Product.aggregate([
     {
       $addFields: {
         popularityScore: {
@@ -33,6 +33,13 @@ router.get('/popular', asyncHandler(async (req: any, res: any) => {
     { $sort: { popularityScore: -1, rating: -1 } },
     { $limit: Number(limit) }
   ]);
+  
+  // If no popular products found or all have zero popularity, fall back to top-rated products
+  if (products.length === 0 || products.every(p => (p.popularityScore || 0) === 0)) {
+    products = await Product.find()
+      .sort({ rating: -1, reviews: -1, createdAt: -1 })
+      .limit(Number(limit));
+  }
   
   res.json(products);
 }));
