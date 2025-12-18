@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Upload, Image, Link as LinkIcon, Tag, DollarSign } from "lucide-react";
 import { API_URL } from "@/config/api";
-import { API_URL } from "@/config/api";
 
 const CATEGORIES = [
   { value: "electronics", label: "Electronics", icon: "📱" },
