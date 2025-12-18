@@ -5,8 +5,8 @@ import { CartProvider } from '../contexts/CartContext'
 import { WishlistProvider } from '../contexts/WishlistContext'
 
 export const metadata = {
-  title: 'Easy Shopping - African Marketplace',
-  description: 'Premium goods marketplace for African countries',
+  title: 'Easy Shopping - Global Marketplace',
+  description: 'Premium goods marketplace for international shoppers',
 }
 
 export default function RootLayout({
