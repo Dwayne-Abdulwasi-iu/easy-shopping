@@ -12,13 +12,38 @@ interface CurrencyInfo {
   symbol: string
 }
 
+interface PopularProduct {
+  _id: string
+  name: string
+  price: number
+  image: string
+  category: string
+  rating: number
+  views: number
+  purchases: number
+}
+
 export default function HomePage() {
   const { user, isLoading, logout } = useAuth();
   const [currencyInfo, setCurrencyInfo] = useState<CurrencyInfo>({ userCurrency: 'USD', rate: 1, symbol: '$' })
+  const [popularProducts, setPopularProducts] = useState<PopularProduct[]>([])
 
   useEffect(() => {
     fetchCurrencyInfo()
+    fetchPopularProducts()
   }, [])
+
+  const fetchPopularProducts = async () => {
+    try {
+      const response = await fetch('http://localhost:5000/api/products/popular?limit=4')
+      if (response.ok) {
+        const data = await response.json()
+        setPopularProducts(data)
+      }
+    } catch (error) {
+      console.error('Failed to fetch popular products:', error)
+    }
+  }
 
   const fetchCurrencyInfo = async () => {
     try {
@@ -189,24 +214,19 @@ export default function HomePage() {
           <div className="section-header-fancy">
             <div>
               <h2 className="section-title-lg">Popular Picks</h2>
-              <p className="section-subtitle">Trending products you'll love</p>
+              <p className="section-subtitle">Most sought-after products this month</p>
             </div>
             <Link href="/products" className="btn btn-outline btn-icon">
               See All <ChevronRight size={18} />
             </Link>
           </div>
           <div className="products-grid-fancy">
-            {[
-              { name: 'Premium Headphones', price: 199.99, img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400', category: 'Electronics' },
-              { name: 'Smart Watch', price: 299.99, img: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400', category: 'Wearables' },
-              { name: 'Running Shoes', price: 149.99, img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400', category: 'Fashion' },
-              { name: 'Camera Lens', price: 599.99, img: 'https://images.unsplash.com/photo-1617005082133-548c4dd27f35?w=400', category: 'Photography' },
-            ].map((product, i) => (
-              <div key={i} className="product-card-fancy">
+            {popularProducts.length > 0 ? popularProducts.map((product) => (
+              <div key={product._id} className="product-card-fancy">
                 <div className="product-image-wrap">
-                  <img src={product.img} alt={product.name} />
+                  <img src={product.image} alt={product.name} />
                   <div className="product-overlay">
-                    <Link href="/products" className="btn btn-primary btn-sm">View Details</Link>
+                    <Link href={`/products/${product._id}`} className="btn btn-primary btn-sm">View Details</Link>
                   </div>
                 </div>
                 <div className="product-info">
@@ -216,12 +236,40 @@ export default function HomePage() {
                     <span className="product-price">{formatLocalPrice(product.price)}</span>
                     <div className="product-rating">
                       <Star size={14} fill="#fbbf24" stroke="#fbbf24" />
-                      <span>4.9</span>
+                      <span>{product.rating.toFixed(1)}</span>
                     </div>
                   </div>
                 </div>
               </div>
-            ))}
+            )) : (
+              // Fallback to placeholder products while loading
+              [
+                { name: 'Premium Headphones', price: 199.99, img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400', category: 'Electronics' },
+                { name: 'Smart Watch', price: 299.99, img: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400', category: 'Wearables' },
+                { name: 'Running Shoes', price: 149.99, img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400', category: 'Fashion' },
+                { name: 'Camera Lens', price: 599.99, img: 'https://images.unsplash.com/photo-1617005082133-548c4dd27f35?w=400', category: 'Photography' },
+              ].map((product, i) => (
+                <div key={i} className="product-card-fancy">
+                  <div className="product-image-wrap">
+                    <img src={product.img} alt={product.name} />
+                    <div className="product-overlay">
+                      <Link href="/products" className="btn btn-primary btn-sm">View Details</Link>
+                    </div>
+                  </div>
+                  <div className="product-info">
+                    <span className="product-category">{product.category}</span>
+                    <h3 className="product-name">{product.name}</h3>
+                    <div className="product-price-row">
+                      <span className="product-price">{formatLocalPrice(product.price)}</span>
+                      <div className="product-rating">
+                        <Star size={14} fill="#fbbf24" stroke="#fbbf24" />
+                        <span>4.9</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </section>

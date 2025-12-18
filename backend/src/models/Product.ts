@@ -20,6 +20,8 @@ export interface IProduct extends Document {
     createdAt: Date;
   }>;
   featured: boolean;
+  views: number;
+  purchases: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -95,6 +97,16 @@ const productSchema = new Schema<IProduct>({
   featured: {
     type: Boolean,
     default: false
+  },
+  views: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+  purchases: {
+    type: Number,
+    default: 0,
+    min: 0
   }
 }, {
   timestamps: true
@@ -104,6 +116,8 @@ const productSchema = new Schema<IProduct>({
 productSchema.index({ category: 1 });
 productSchema.index({ price: 1 });
 productSchema.index({ featured: 1 });
+productSchema.index({ views: -1 });
+productSchema.index({ purchases: -1 });
 productSchema.index({ name: 'text', description: 'text' });
 
 export const Product = mongoose.model<IProduct>('Product', productSchema);

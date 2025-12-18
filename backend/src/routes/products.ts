@@ -9,6 +9,34 @@ import mongoose from 'mongoose';
 
 const router = Router();
 
+// Get popular/trending products (monthly update based on purchases and views)
+router.get('/popular', asyncHandler(async (req: any, res: any) => {
+  const { limit = 8 } = req.query;
+  
+  // Get date 30 days ago
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  
+  // Calculate popularity score: (purchases * 10) + (views * 1)
+  // Prioritize purchases over views
+  const products = await Product.aggregate([
+    {
+      $addFields: {
+        popularityScore: {
+          $add: [
+            { $multiply: ['$purchases', 10] },
+            '$views'
+          ]
+        }
+      }
+    },
+    { $sort: { popularityScore: -1, rating: -1 } },
+    { $limit: Number(limit) }
+  ]);
+  
+  res.json(products);
+}));
+
 // Add a review to a product (one per user, requires authentication)
 router.post('/:id/reviews', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const productId = req.params.id;
@@ -183,6 +211,10 @@ router.get('/:id', asyncHandler(async (req: any, res: any) => {
   if (!product) {
     return res.status(404).json({ error: 'Product not found' });
   }
+
+  // Increment view count
+  product.views = (product.views || 0) + 1;
+  await product.save();
 
   res.json({
     product: {

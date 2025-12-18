@@ -116,6 +116,13 @@ router.post('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
 
   await newOrder.save();
 
+  // Increment purchase count for each product
+  for (const item of orderItems) {
+    await Product.findByIdAndUpdate(item.product, {
+      $inc: { purchases: item.quantity }
+    });
+  }
+
   // Process marketplace orders and create sale records (silently in background)
   for (const item of orderItems) {
     const product = await Product.findById(item.product);
