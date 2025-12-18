@@ -107,7 +107,7 @@ export default function AdminProductsPage() {
     setSelectedProduct(product)
     setForm({
       ...product,
-      name: product.name || product.productName || '',
+      name: product.name || '',
     })
     setImagePreview(product.imageUrl)
     setShowEditModal(true)
