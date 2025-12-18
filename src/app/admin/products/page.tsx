@@ -128,6 +128,10 @@ export default function AdminProductsPage() {
     setModalLoading(false)
   }
 
+  const handleModalOverlayClick = () => {
+    closeModals({ resetForm: false })
+  }
+
   async function handleAddProduct(e: React.FormEvent) {
     e.preventDefault()
     setModalLoading(true)
@@ -227,11 +231,11 @@ export default function AdminProductsPage() {
   }
 
   const ProductFormModal = ({ isEdit = false }: { isEdit?: boolean }) => (
-    <div className="modal-overlay" onClick={closeModals}>
+    <div className="modal-overlay" onClick={handleModalOverlayClick}>
       <div className="admin-product-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h3>{isEdit ? 'Edit Product' : 'Add New Product'}</h3>
-          <button className="modal-close" onClick={closeModals} title="Close"><X /></button>
+          <button className="modal-close" onClick={handleModalOverlayClick} title="Close"><X /></button>
         </div>
         
         <form onSubmit={isEdit ? handleEditProduct : handleAddProduct} className="product-form">
