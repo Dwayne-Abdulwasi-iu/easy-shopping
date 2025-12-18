@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
+import axios from 'axios';
 import { User } from '../models/User';
 import { asyncHandler } from '../middleware/errorHandler';
 import { sendOTPEmail, sendWelcomeEmail, sendPasswordResetEmail } from '../utils/email';
@@ -26,7 +27,7 @@ function generateOTP(): string {
 
 // Register new user - Step 1: Send OTP
 router.post('/register', asyncHandler(async (req: any, res: any) => {
-  const { email, password, confirmPassword, firstName, lastName, phone, country } = req.body;
+  const { email, password, confirmPassword, firstName, lastName, phone } = req.body;
 
   // Validate password confirmation
   if (password !== confirmPassword) {
@@ -44,11 +45,32 @@ router.post('/register', asyncHandler(async (req: any, res: any) => {
     });
   }
 
+  // Auto-detect country from IP address
+  const clientIp = req.headers['x-forwarded-for']?.split(',')[0] || req.connection.remoteAddress || req.ip;
+  let detectedCountry = 'US'; // Default fallback
+  
+  try {
+    // Use ip-api.com for free IP geolocation (no API key required)
+    const geoResponse = await axios.get<{ status: string; countryCode?: string }>(
+      `http://ip-api.com/json/${clientIp}?fields=status,countryCode`,
+      { timeout: 5000 }
+    );
+    
+    if (geoResponse.data.status === 'success' && geoResponse.data.countryCode) {
+      detectedCountry = geoResponse.data.countryCode.toUpperCase();
+      console.log(`IP ${clientIp} detected as ${detectedCountry}`);
+    }
+  } catch (error) {
+    console.error('IP geolocation failed:', error);
+    // Continue with default country if geolocation fails
+  }
+
   // Validate country access (block African countries)
-  if (!validateCountryAccess(country)) {
+  if (!validateCountryAccess(detectedCountry)) {
     return res.status(403).json({
       error: 'Service not available in your country. Our platform is currently not available in African countries.',
       blockedRegion: 'Africa',
+      detectedCountry: detectedCountry,
       message: 'Please try again from a non-African country or contact support for assistance.'
     });
   }
@@ -70,7 +92,7 @@ router.post('/register', asyncHandler(async (req: any, res: any) => {
     firstName,
     lastName,
     phone,
-    country: country.toUpperCase(),
+    country: detectedCountry, // Use auto-detected country
     otp,
     expiresAt
   });

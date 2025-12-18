@@ -19,8 +19,7 @@ export default function RegisterPage() {
     confirmPassword: '',
     firstName: '',
     lastName: '',
-    phone: '',
-    country: ''
+    phone: ''
   })
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -70,7 +69,12 @@ export default function RegisterPage() {
         setStep('verify')
         setResendTimer(60) // 60 seconds before resend
       } else {
-        setError(data.error || 'Registration failed')
+        // Check if it's a blocked region error
+        if (response.status === 403 && data.blockedRegion) {
+          setError(`🚫 ${data.error}\n\nDetected Country: ${data.detectedCountry || 'Unknown'}`)
+        } else {
+          setError(data.error || 'Registration failed')
+        }
       }
     } catch (error) {
       console.error('Registration failed:', error)
@@ -348,15 +352,6 @@ export default function RegisterPage() {
                 <Phone />
                 <input id="phone" name="phone" type="tel" value={formData.phone} onChange={handleChange} className="input" placeholder="Your phone number" />
               </div>
-            </div>
-
-            <div>
-              <label htmlFor="country">Country Code</label>
-              <div className="field input-with-icon">
-                <Globe />
-                <input id="country" name="country" type="text" required value={formData.country} onChange={handleChange} className="input" placeholder="e.g., US, GB, CA" maxLength={2} />
-              </div>
-              <p className="small-muted">⚠️ Note: Service is not available in African countries</p>
             </div>
 
             <div className="field">
