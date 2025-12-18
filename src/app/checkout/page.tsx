@@ -2,7 +2,7 @@
 
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { ShoppingCart, CheckCircle, Loader2, CreditCard, Home, ArrowLeft } from 'lucide-react'
@@ -25,7 +25,7 @@ interface CurrencyInfo {
   symbol: string
 }
 
-export default function CheckoutPage() {
+function CheckoutContent() {
   const { items, getTotalPrice, clearCart } = useCart()
   const { user } = useAuth()
   const searchParams = useSearchParams()
@@ -740,5 +740,17 @@ export default function CheckoutPage() {
         }
       `}</style>
     </div>
+  )
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+        <Loader2 size={48} className="animate-spin" />
+      </div>
+    }>
+      <CheckoutContent />
+    </Suspense>
   )
 }
