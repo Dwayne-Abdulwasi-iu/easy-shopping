@@ -11,6 +11,7 @@ import {
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWishlist } from '@/contexts/WishlistContext'
+import { useToast } from '@/contexts/ToastContext'
 import MobileNav from '@/components/MobileNav'
 import { API_URL } from '@/config/api'
 
@@ -40,6 +41,7 @@ interface CurrencyInfo {
 }
 
 export default function ProductDetailPage() {
+  const toast = useToast()
   const params = useParams()
   const router = useRouter()
   const { addItem, getTotalItems } = useCart()
@@ -207,7 +209,7 @@ export default function ProductDetailPage() {
       } else {
         // Fallback: copy link to clipboard
         await navigator.clipboard.writeText(window.location.href)
-        alert('Link copied to clipboard!')
+        toast.success('Link copied to clipboard!')
       }
     } catch (err) {
       // User cancelled or error occurred

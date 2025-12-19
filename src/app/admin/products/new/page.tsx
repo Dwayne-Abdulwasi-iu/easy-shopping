@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from '@/contexts/ToastContext';
 import { 
   Package, 
   ImageIcon, 
@@ -46,6 +47,7 @@ const CATEGORIES = [
 ];
 
 export default function AddProductPage() {
+  const toast = useToast();
   const router = useRouter();
   const [modalLoading, setModalLoading] = useState(false);
   const [selectedImages, setSelectedImages] = useState<PreviewFile[]>([]);
@@ -159,15 +161,15 @@ export default function AddProductPage() {
       });
 
       if (response.ok) {
-        alert("Product added successfully!");
+        toast.success("Product added successfully!");
         router.push("/admin/products");
       } else {
         const errorData = await response.json();
-        alert("Error: " + errorData.error);
+        toast.error("Error: " + errorData.error);
       }
     } catch (error) {
       console.error("Error adding product:", error);
-      alert("Failed to add product");
+      toast.error("Failed to add product");
     } finally {
       setModalLoading(false);
     }

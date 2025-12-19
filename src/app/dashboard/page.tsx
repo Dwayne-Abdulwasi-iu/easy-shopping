@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useWishlist } from '@/contexts/WishlistContext'
+import { useToast } from '@/contexts/ToastContext'
 import { API_URL } from '@/config/api'
 import {
   User, ShoppingBag, Package, Heart, MapPin, Settings, LogOut,
@@ -55,6 +56,7 @@ interface Address {
 }
 
 export default function DashboardPage() {
+  const toast = useToast()
   const router = useRouter()
   const { user, logout, isLoading: authLoading } = useAuth()
   const { items: cartItems } = useCart()
@@ -344,13 +346,13 @@ export default function DashboardPage() {
     // Validate file type
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
     if (!allowedTypes.includes(file.type)) {
-      alert('Please upload an image file (JPEG, PNG, GIF, or WebP)')
+      toast.warning('Please upload an image file (JPEG, PNG, GIF, or WebP)')
       return
     }
 
     // Validate file size (5MB max)
     if (file.size > 5 * 1024 * 1024) {
-      alert('Image size must be less than 5MB')
+      toast.warning('Image size must be less than 5MB')
       return
     }
 
@@ -479,11 +481,11 @@ export default function DashboardPage() {
             localStorage.setItem('user', JSON.stringify(userData))
           }
         } else {
-          alert(data.error || 'Failed to upload image')
+          toast.error(data.error || 'Failed to upload image')
         }
       } catch (error) {
         console.error('Failed to upload image:', error)
-        alert('Network error. Please try again.')
+        toast.error('Network error. Please try again.')
       } finally {
         setIsUploadingImage(false)
       }
@@ -520,11 +522,11 @@ export default function DashboardPage() {
         }
       } else {
         const data = await res.json()
-        alert(data.error || 'Failed to remove image')
+        toast.error(data.error || 'Failed to remove image')
       }
     } catch (error) {
       console.error('Failed to remove image:', error)
-      alert('Network error. Please try again.')
+      toast.error('Network error. Please try again.')
     } finally {
       setIsUploadingImage(false)
     }

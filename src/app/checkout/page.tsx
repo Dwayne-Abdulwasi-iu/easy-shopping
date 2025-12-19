@@ -8,6 +8,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { ShoppingCart, CheckCircle, Loader2, CreditCard, Home, ArrowLeft, MapPin } from 'lucide-react'
 import { API_URL } from '@/config/api'
 import { COUNTRIES } from '@/utils/countries'
+import { useToast } from '@/contexts/ToastContext'
 
 interface PaymentConfig {
   paystack: {
@@ -40,6 +41,7 @@ interface SavedAddress {
 }
 
 function CheckoutContent() {
+  const toast = useToast()
   const { items, getTotalPrice, clearCart, updateQuantity, removeItem } = useCart()
   const { user } = useAuth()
   const searchParams = useSearchParams()
@@ -219,7 +221,7 @@ function CheckoutContent() {
   // ============================================
   async function processPaystackPayment() {
     if (!isAddressValid()) {
-      alert('Please fill in all shipping details')
+      toast.warning('Please fill in all shipping details')
       return
     }
 
@@ -293,7 +295,7 @@ function CheckoutContent() {
   // ============================================
   async function processPayPalPayment() {
     if (!isAddressValid()) {
-      alert('Please fill in all shipping details')
+      toast.warning('Please fill in all shipping details')
       return
     }
 
@@ -368,7 +370,7 @@ function CheckoutContent() {
   // ============================================
   async function processCardPayment() {
     if (!isAddressValid()) {
-      alert('Please fill in all shipping details')
+      toast.warning('Please fill in all shipping details')
       return
     }
 

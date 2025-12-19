@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Mail, Lock, Eye, EyeOff } from 'lucide-react'
+import { useToast } from '@/contexts/ToastContext'
 
 export default function LoginPage() {
+  const toast = useToast()
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -33,12 +35,11 @@ export default function LoginPage() {
           window.location.href = '/'
         }
       } else {
-        // simple alert for now
-        alert(data.error || 'Login failed')
+        toast.error(data.error || 'Login failed')
       }
     } catch (error) {
       console.error('Login failed:', error)
-      alert('Network error. Is the backend running?')
+      toast.error('Network error. Is the backend running?')
     } finally {
       setIsLoading(false)
     }
