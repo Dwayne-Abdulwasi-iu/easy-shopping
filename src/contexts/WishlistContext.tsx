@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { useAuth } from './AuthContext'
+import { API_URL } from '@/config/api'
 
 interface WishlistItem {
   id: string
@@ -38,10 +39,17 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const [itemCount, setItemCount] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
 
-  const API_URL = '/api/wishlist'
-
   const fetchWishlist = useCallback(async () => {
+    // Only fetch if we have both user and token from AuthContext
     if (!user || !token) {
+      setItems([])
+      setItemCount(0)
+      return
+    }
+
+    // Additional check - verify token is still in localStorage
+    const storedToken = localStorage.getItem('token')
+    if (!storedToken) {
       setItems([])
       setItemCount(0)
       return
@@ -49,7 +57,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
     setIsLoading(true)
     try {
-      const response = await fetch(API_URL, {
+      const response = await fetch(`${API_URL}/api/wishlist`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -57,11 +65,17 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
       if (response.ok) {
         const data = await response.json()
-        setItems(data.wishlist.items)
-        setItemCount(data.wishlist.itemCount)
+        setItems(data.wishlist?.items || [])
+        setItemCount(data.wishlist?.itemCount || 0)
+      } else if (response.status === 401) {
+        // Token expired, silently clear wishlist
+        setItems([])
+        setItemCount(0)
       }
     } catch (error) {
-      console.error('Failed to fetch wishlist:', error)
+      // Silently handle errors
+      setItems([])
+      setItemCount(0)
     } finally {
       setIsLoading(false)
     }
@@ -81,7 +95,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const response = await fetch(`${API_URL}/add`, {
+      const response = await fetch(`${API_URL}/api/wishlist/add`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -107,7 +121,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const response = await fetch(`${API_URL}/remove/${productId}`, {
+      const response = await fetch(`${API_URL}/api/wishlist/remove/${productId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -131,7 +145,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const response = await fetch(`${API_URL}/toggle`, {
+      const response = await fetch(`${API_URL}/api/wishlist/toggle`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -156,7 +170,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     if (!user || !token) return
 
     try {
-      const response = await fetch(`${API_URL}/clear`, {
+      const response = await fetch(`${API_URL}/api/wishlist/clear`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`

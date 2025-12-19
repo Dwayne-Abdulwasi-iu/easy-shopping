@@ -60,6 +60,7 @@ export default function ProductDetailPage() {
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false)
   const [showShareMenu, setShowShareMenu] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [showImageModal, setShowImageModal] = useState(false)
 
   // Add review form and display logic
   const [reviews, setReviews] = useState<any[]>([]);
@@ -418,7 +419,7 @@ export default function ProductDetailPage() {
           <div className="product-detail-grid">
             {/* Product Image */}
             <div className="product-gallery">
-              <div className="product-main-image">
+              <div className="product-main-image" onClick={() => setShowImageModal(true)} style={{ cursor: 'pointer' }}>
                 <img 
                   src={product.imageUrl || product.image} 
                   alt={product.name}
@@ -695,11 +696,62 @@ export default function ProductDetailPage() {
         </div>
       </main>
 
+      {/* Image Modal */}
+      {showImageModal && product && (
+        <div className="image-modal" onClick={() => setShowImageModal(false)}>
+          <button className="image-modal-close" onClick={() => setShowImageModal(false)}>
+            ×
+          </button>
+          <div className="image-modal-content" onClick={(e) => e.stopPropagation()}>
+            <img 
+              src={product.imageUrl || product.image} 
+              alt={product.name}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Footer */}
       <footer className="footer-fancy">
         <div className="container">
+          <div className="footer-grid">
+            <div className="footer-brand">
+              <div className="brand">
+                <div className="brand-icon-wrap">
+                  <ShoppingBag size={24} />
+                </div>
+                <div>
+                  <div className="brand-name">Easy Shopping</div>
+                </div>
+              </div>
+              <p>Your trusted global marketplace for quality products at unbeatable prices. Shop with confidence and enjoy fast, secure delivery worldwide.</p>
+            </div>
+            
+            <div className="footer-links">
+              <h4>Quick Links</h4>
+              <Link href="/products">All Products</Link>
+              <Link href="/deals">Hot Deals</Link>
+              <Link href="/about">About Us</Link>
+              <Link href="/contact">Contact</Link>
+            </div>
+            
+            <div className="footer-links">
+              <h4>Customer Service</h4>
+              <Link href="/help">Help Center</Link>
+              <Link href="/faq">FAQ</Link>
+              <Link href="/terms">Terms of Service</Link>
+              <Link href="/privacy">Privacy Policy</Link>
+            </div>
+          </div>
+          
           <div className="footer-bottom">
             <div>&copy; 2025 Easy Shopping. All rights reserved.</div>
+            <div className="footer-social">
+              <span>Follow us:</span>
+              <a href="#" aria-label="Facebook">Facebook</a>
+              <a href="#" aria-label="Twitter">Twitter</a>
+              <a href="#" aria-label="Instagram">Instagram</a>
+            </div>
           </div>
         </div>
       </footer>

@@ -5,6 +5,7 @@ export interface IProduct extends Document {
   name: string;
   description: string;
   price: number;
+  originalPrice?: number;
   image: string; // Kept for backward compatibility (main image)
   images: string[]; // Array of image URLs/paths
   videos: string[]; // Array of video URLs/paths
@@ -40,6 +41,10 @@ const productSchema = new Schema<IProduct>({
     type: Number,
     required: [true, 'Product price is required'],
     min: [0, 'Price cannot be negative']
+  },
+  originalPrice: {
+    type: Number,
+    min: [0, 'Original price cannot be negative']
   },
   image: {
     type: String,

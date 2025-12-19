@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { ShoppingBag, ArrowLeft, ExternalLink, Search, Star, ShoppingCart, Sparkles, Heart, Filter } from 'lucide-react'
 import { useCart } from '@/contexts/CartContext'
@@ -29,10 +30,11 @@ interface CurrencyInfo {
   symbol: string
 }
 
-export default function ProductsPage() {
+function ProductsContent() {
   const { addItem, getTotalItems } = useCart()
   const { user, logout } = useAuth()
   const { isInWishlist, toggleWishlist, itemCount: wishlistCount } = useWishlist()
+  const searchParams = useSearchParams()
 
   const [products, setProducts] = useState<Product[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -62,6 +64,14 @@ export default function ProductsPage() {
     loadProducts()
     fetchCurrencyInfo()
   }, [])
+
+  // Set category from URL params
+  useEffect(() => {
+    const categoryParam = searchParams.get('category')
+    if (categoryParam) {
+      setSelectedCategory(categoryParam)
+    }
+  }, [searchParams])
 
   const fetchCurrencyInfo = async () => {
     try {
@@ -381,5 +391,17 @@ export default function ProductsPage() {
         </div>
       </footer>
     </div>
+  )
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div>Loading...</div>
+      </div>
+    }>
+      <ProductsContent />
+    </Suspense>
   )
 }

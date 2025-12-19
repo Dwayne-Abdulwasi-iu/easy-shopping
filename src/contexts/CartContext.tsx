@@ -33,20 +33,32 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [isLoaded, setIsLoaded] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [authChecked, setAuthChecked] = useState(false)
 
   // Check authentication status
   useEffect(() => {
     const token = localStorage.getItem('token')
-    setIsAuthenticated(!!token)
+    const user = localStorage.getItem('user')
+    // Only consider authenticated if both token and user exist
+    setIsAuthenticated(!!(token && user))
+    setAuthChecked(true)
   }, [])
 
   // Load cart from localStorage or API
   useEffect(() => {
+    if (!authChecked) return // Wait until auth check is complete
+    
     const loadCart = async () => {
       if (isAuthenticated) {
         // Load from API for authenticated users
         try {
           const token = localStorage.getItem('token')
+          if (!token) {
+            loadFromLocalStorage()
+            setIsLoaded(true)
+            return
+          }
+          
           const res = await fetch(`${API_URL}/api/cart`, {
             headers: {
               'Authorization': `Bearer ${token}`
@@ -62,10 +74,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               image: item.image,
               quantity: item.quantity
             })))
+          } else if (res.status === 401) {
+            // Token expired or invalid, clear auth and fallback to localStorage
+            localStorage.removeItem('token')
+            localStorage.removeItem('user')
+            setIsAuthenticated(false)
+            loadFromLocalStorage()
           }
         } catch (error) {
-          console.error('Failed to load cart from API:', error)
-          // Fallback to localStorage on error
+          // Silently fallback to localStorage on error
           loadFromLocalStorage()
         }
       } else {
@@ -87,7 +104,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
 
     loadCart()
-  }, [isAuthenticated])
+  }, [isAuthenticated, authChecked])
 
   // Save cart to localStorage for guests, or sync with API for authenticated users
   useEffect(() => {

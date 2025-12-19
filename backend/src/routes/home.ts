@@ -4,34 +4,58 @@ import { asyncHandler } from '../middleware/errorHandler';
 
 const router = Router();
 
-// Get featured products
+// Get featured products (refreshed weekly with newest first)
 router.get('/featured', asyncHandler(async (req: any, res: any) => {
-  const products = await Product.find({ 
-    isActive: true, 
-    featured: true 
+  const oneWeekAgo = new Date();
+  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+  
+  // Prioritize recent featured products, then older ones
+  const recentProducts = await Product.find({ 
+    featured: true,
+    createdAt: { $gte: oneWeekAgo }
   })
     .sort({ createdAt: -1 })
     .limit(8);
-
-  res.json(products);
+  
+  // If not enough recent products, fill with older featured products
+  if (recentProducts.length < 8) {
+    const olderProducts = await Product.find({
+      featured: true,
+      createdAt: { $lt: oneWeekAgo }
+    })
+      .sort({ createdAt: -1 })
+      .limit(8 - recentProducts.length);
+    
+    const products = [...recentProducts, ...olderProducts];
+    return res.json(products);
+  }
+  
+  res.json(recentProducts);
 }));
 
-// Get trending products (most viewed/purchased recently)
+// Get trending products (refreshed weekly with recent activity prioritized)
 router.get('/trending', asyncHandler(async (req: any, res: any) => {
-  const products = await Product.find({ isActive: true })
-    .sort({ views: -1, purchases: -1 })
+  const oneWeekAgo = new Date();
+  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+  
+  // Combine recent products with high activity
+  const products = await Product.find({})
+    .sort({ 
+      createdAt: -1,  // Recent products first
+      views: -1,      // Then by views
+      purchases: -1   // Then by purchases
+    })
     .limit(8);
 
   res.json(products);
 }));
 
-// Get deals/discounted products
+// Get deals/discounted products (refreshed weekly with newest deals first)
 router.get('/deals', asyncHandler(async (req: any, res: any) => {
   const products = await Product.find({
-    isActive: true,
     originalPrice: { $exists: true, $gt: 0 }
   })
-    .sort({ originalPrice: -1 })
+    .sort({ createdAt: -1 })  // Newest deals first
     .limit(8);
 
   res.json(products);
@@ -40,7 +64,6 @@ router.get('/deals', asyncHandler(async (req: any, res: any) => {
 // Get categories with product count
 router.get('/categories', asyncHandler(async (req: any, res: any) => {
   const categories = await Product.aggregate([
-    { $match: { isActive: true } },
     {
       $group: {
         _id: '$category',
@@ -61,13 +84,31 @@ router.get('/categories', asyncHandler(async (req: any, res: any) => {
   res.json(formattedCategories);
 }));
 
-// Get new arrivals
+// Get new arrivals (products from last 30 days, refreshed weekly)
 router.get('/new-arrivals', asyncHandler(async (req: any, res: any) => {
-  const products = await Product.find({ isActive: true })
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  
+  // Get products from last 30 days
+  const recentProducts = await Product.find({
+    createdAt: { $gte: thirtyDaysAgo }
+  })
     .sort({ createdAt: -1 })
     .limit(8);
-
-  res.json(products);
+  
+  // If not enough recent products, fill with older products
+  if (recentProducts.length < 8) {
+    const olderProducts = await Product.find({
+      createdAt: { $lt: thirtyDaysAgo }
+    })
+      .sort({ createdAt: -1 })
+      .limit(8 - recentProducts.length);
+    
+    const products = [...recentProducts, ...olderProducts];
+    return res.json(products);
+  }
+  
+  res.json(recentProducts);
 }));
 
 // Get site statistics

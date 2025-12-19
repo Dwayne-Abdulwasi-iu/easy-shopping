@@ -26,12 +26,15 @@ const products = [
     name: 'Wireless Bluetooth Headphones',
     description: 'High-quality wireless headphones with noise cancellation, 30-hour battery life, and premium sound quality. Perfect for music lovers and professionals.',
     price: 79.99,
+    originalPrice: 129.99,
     image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400',
     category: 'Electronics',
     stock: 50,
     rating: 4.5,
     reviews: 128,
-    featured: true
+    featured: true,
+    views: 1542,
+    purchases: 89
   },
   {
     name: 'Smart Watch Pro',
@@ -42,29 +45,37 @@ const products = [
     stock: 30,
     rating: 4.7,
     reviews: 256,
-    featured: true
+    featured: true,
+    views: 2341,
+    purchases: 156
   },
   {
     name: 'Premium Leather Jacket',
     description: 'Genuine leather jacket with a modern fit. Timeless style meets comfort. Perfect for any occasion.',
     price: 249.99,
+    originalPrice: 399.99,
     image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400',
     category: 'Clothing',
     stock: 25,
     rating: 4.8,
     reviews: 89,
-    featured: true
+    featured: true,
+    views: 987,
+    purchases: 45
   },
   {
     name: 'Portable Bluetooth Speaker',
     description: 'Compact and powerful Bluetooth speaker with 360° sound, waterproof design, and 20-hour playtime.',
     price: 59.99,
+    originalPrice: 89.99,
     image: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=400',
     category: 'Electronics',
     stock: 100,
     rating: 4.4,
     reviews: 312,
-    featured: true
+    featured: true,
+    views: 1876,
+    purchases: 234
   },
   {
     name: 'Running Shoes Ultra',
@@ -75,18 +86,23 @@ const products = [
     stock: 75,
     rating: 4.6,
     reviews: 445,
-    featured: true
+    featured: true,
+    views: 3421,
+    purchases: 312
   },
   {
     name: 'Organic Face Serum',
     description: 'All-natural face serum with vitamin C and hyaluronic acid. Brightens and hydrates for a youthful glow.',
     price: 34.99,
+    originalPrice: 54.99,
     image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=400',
     category: 'Beauty',
     stock: 200,
     rating: 4.9,
     reviews: 178,
-    featured: true
+    featured: true,
+    views: 2156,
+    purchases: 421
   },
   {
     name: 'Mechanical Gaming Keyboard',
@@ -97,7 +113,9 @@ const products = [
     stock: 45,
     rating: 4.7,
     reviews: 234,
-    featured: false
+    featured: false,
+    views: 1234,
+    purchases: 67
   },
   {
     name: 'Yoga Mat Premium',
@@ -108,18 +126,23 @@ const products = [
     stock: 150,
     rating: 4.5,
     reviews: 167,
-    featured: false
+    featured: false,
+    views: 876,
+    purchases: 145
   },
   {
     name: 'Stainless Steel Water Bottle',
     description: 'Insulated water bottle keeps drinks cold for 24 hours or hot for 12 hours. Eco-friendly and durable.',
     price: 24.99,
+    originalPrice: 39.99,
     image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=400',
     category: 'Home & Garden',
     stock: 300,
     rating: 4.6,
     reviews: 521,
-    featured: false
+    featured: false,
+    views: 2987,
+    purchases: 678
   },
   {
     name: 'Wireless Charging Pad',
@@ -130,18 +153,23 @@ const products = [
     stock: 80,
     rating: 4.3,
     reviews: 189,
-    featured: false
+    featured: false,
+    views: 1543,
+    purchases: 234
   },
   {
     name: 'Denim Jeans Classic Fit',
     description: 'Classic fit denim jeans made from premium cotton. Comfortable, durable, and stylish.',
     price: 69.99,
+    originalPrice: 99.99,
     image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=400',
     category: 'Clothing',
     stock: 120,
     rating: 4.4,
     reviews: 278,
-    featured: false
+    featured: false,
+    views: 1876,
+    purchases: 198
   },
   {
     name: 'LED Desk Lamp',
@@ -152,18 +180,23 @@ const products = [
     stock: 60,
     rating: 4.5,
     reviews: 145,
-    featured: false
+    featured: false,
+    views: 987,
+    purchases: 89
   },
   {
     name: 'Fitness Tracker Band',
     description: 'Slim fitness tracker with heart rate monitor, sleep tracking, and 7-day battery life.',
     price: 49.99,
+    originalPrice: 79.99,
     image: 'https://images.unsplash.com/photo-1575311373937-040b8e1fd5b6?w=400',
     category: 'Electronics',
     stock: 90,
     rating: 4.2,
     reviews: 356,
-    featured: false
+    featured: false,
+    views: 2134,
+    purchases: 267
   },
   {
     name: 'Canvas Backpack',
@@ -174,7 +207,9 @@ const products = [
     stock: 85,
     rating: 4.6,
     reviews: 203,
-    featured: false
+    featured: false,
+    views: 1432,
+    purchases: 176
   },
   {
     name: 'Electric Toothbrush',
@@ -185,7 +220,9 @@ const products = [
     stock: 110,
     rating: 4.7,
     reviews: 412,
-    featured: false
+    featured: false,
+    views: 1654,
+    purchases: 298
   }
 ];
 
