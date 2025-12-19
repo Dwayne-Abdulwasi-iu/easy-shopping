@@ -16147,10 +16147,14 @@ body:has(.orders-page) {
   transition: right 0.3s ease;
   box-shadow: -5px 0 30px rgba(0,0,0,0.3);
   overflow-y: auto;
+  transform: translateX(100%);
+  visibility: hidden;
 }
 
 .mobile-nav-drawer.open {
   right: 0;
+  transform: translateX(0);
+  visibility: visible;
 }
 
 .mobile-nav-header {
