@@ -8,6 +8,7 @@ import { useCart } from '@/contexts/CartContext'
 import { useWishlist } from '@/contexts/WishlistContext'
 import { useToast } from '@/contexts/ToastContext'
 import { API_URL } from '@/config/api'
+import { COUNTRIES } from '@/utils/countries'
 import {
   User, ShoppingBag, Package, Heart, MapPin, Settings, LogOut,
   ChevronRight, Edit2, Camera, Eye, EyeOff, Check, X, Loader2,
