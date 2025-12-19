@@ -5,6 +5,7 @@ import adminSalesRouter from './routes/adminSales';
 import adminOrdersRouter from './routes/adminOrders';
 import wishlistRoutes from './routes/wishlist';
 import addressRoutes from './routes/addresses';
+import homeRoutes from './routes/home';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -94,6 +95,7 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/users', authenticateToken, userRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/home', homeRoutes);
 app.use('/api/cart', authenticateToken, cartRoutes);
 app.use('/api/orders', authenticateToken, orderRoutes);
 app.use('/api/payments', paymentRoutes); // Payment routes handle their own auth

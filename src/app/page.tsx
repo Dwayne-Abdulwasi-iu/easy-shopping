@@ -2,26 +2,40 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { ShoppingBag, Globe, Sparkles, Truck, Shield, Star, ChevronRight, ArrowRight } from 'lucide-react'
+import { 
+  ShoppingBag, Globe, Sparkles, Truck, Shield, Star, ChevronRight, 
+  ArrowRight, TrendingUp, Percent, Package, Users, Heart, Search,
+  Mail, Phone, MapPin, Facebook, Twitter, Instagram, Clock, CheckCircle
+} from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { useCart } from '../contexts/CartContext'
+import { useWishlist } from '../contexts/WishlistContext'
 import MobileNav from '../components/MobileNav'
 import { API_URL } from '@/config/api'
 
-interface CurrencyInfo {
-  userCurrency: string
-  rate: number
-  symbol: string
-}
-
-interface PopularProduct {
+interface Product {
   _id: string
   name: string
   price: number
+  originalPrice?: number
   image: string
   category: string
   rating: number
-  views: number
-  purchases: number
+  views?: number
+  purchases?: number
+}
+
+interface Category {
+  name: string
+  count: number
+  image: string
+}
+
+interface Stats {
+  products: number
+  categories: number
+  countries: number
+  rating: number
 }
 
 export default function HomePage() {
