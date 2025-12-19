@@ -6,6 +6,7 @@ import adminOrdersRouter from './routes/adminOrders';
 import wishlistRoutes from './routes/wishlist';
 import addressRoutes from './routes/addresses';
 import homeRoutes from './routes/home';
+import newsletterRoutes from './routes/newsletter';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -109,6 +110,7 @@ app.use('/api/admin/orders', adminOrdersRouter);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/addresses', authenticateToken, addressRoutes);
+app.use('/api/newsletter', newsletterRoutes);
 
 // Test endpoint
 app.get('/api/test', (req, res) => {

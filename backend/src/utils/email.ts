@@ -795,3 +795,154 @@ export const sendTrackingEmail = async (
     `Your Order Has Shipped!\n\nOrder #${orderDetails.id}\nTracking Number: ${orderDetails.trackingNumber}\nShipped via: ${supplierName}\n${orderDetails.estimatedDelivery ? `Estimated Delivery: ${orderDetails.estimatedDelivery}` : ''}\n\n${orderDetails.trackingUrl ? `Track your package: ${orderDetails.trackingUrl}` : ''}`
   );
 };
+
+// ===========================================
+// NEWSLETTER EMAILS
+// ===========================================
+
+export const sendNewsletterEmail = async (
+  email: string,
+  deals: any[],
+  newArrivals: any[]
+): Promise<SendEmailResult> => {
+  const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
+  
+  const dealsHtml = deals.slice(0, 4).map(product => `
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 15px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+        <tr>
+          <td style="width: 100px; vertical-align: top;">
+            <img src="${product.imageUrl || product.image}" alt="${product.name}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px;" />
+          </td>
+          <td style="padding-left: 15px; vertical-align: top;">
+            <h3 style="margin: 0 0 8px; color: #1e293b; font-size: 16px; font-weight: 600;">${product.name}</h3>
+            <p style="margin: 0 0 8px; color: #64748b; font-size: 14px; line-height: 1.4;">${(product.description || '').substring(0, 80)}...</p>
+            <div style="margin-top: 10px;">
+              ${product.originalPrice ? `<span style="color: #94a3b8; text-decoration: line-through; font-size: 14px; margin-right: 8px;">$${product.originalPrice}</span>` : ''}
+              <span style="color: #10b981; font-size: 20px; font-weight: 700;">$${product.price}</span>
+              ${product.originalPrice ? `<span style="background: #fef3c7; color: #92400e; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-left: 10px;">SAVE ${Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%</span>` : ''}
+            </div>
+            <a href="${baseUrl}/products/${product._id || product.id}" style="display: inline-block; margin-top: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">
+              View Deal →
+            </a>
+          </td>
+        </tr>
+      </table>
+    </div>
+  `).join('');
+
+  const newArrivalsHtml = newArrivals.slice(0, 4).map(product => `
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 15px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+        <tr>
+          <td style="width: 100px; vertical-align: top;">
+            <img src="${product.imageUrl || product.image}" alt="${product.name}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px;" />
+          </td>
+          <td style="padding-left: 15px; vertical-align: top;">
+            <h3 style="margin: 0 0 8px; color: #1e293b; font-size: 16px; font-weight: 600;">${product.name}</h3>
+            <p style="margin: 0 0 8px; color: #64748b; font-size: 14px; line-height: 1.4;">${(product.description || '').substring(0, 80)}...</p>
+            <div style="margin-top: 10px;">
+              <span style="color: #6366f1; font-size: 20px; font-weight: 700;">$${product.price}</span>
+              <span style="background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-left: 10px;">NEW</span>
+            </div>
+            <a href="${baseUrl}/products/${product._id || product.id}" style="display: inline-block; margin-top: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #ffffff; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">
+              Shop Now →
+            </a>
+          </td>
+        </tr>
+      </table>
+    </div>
+  `).join('');
+
+  const content = `
+    <div style="text-align: center; margin-bottom: 30px;">
+      <span style="font-size: 48px;">🔥</span>
+      <h2 style="margin: 15px 0 10px; color: #1e293b; font-size: 28px;">Hot Deals & New Arrivals!</h2>
+      <p style="margin: 0; color: #64748b; font-size: 16px;">Check out what's fresh this week</p>
+    </div>
+
+    ${deals.length > 0 ? `
+      <div style="margin: 30px 0;">
+        <h3 style="margin: 0 0 20px; color: #1e293b; font-size: 22px; font-weight: 700; text-align: center;">
+          💰 Hot Deals - Limited Time!
+        </h3>
+        ${dealsHtml}
+      </div>
+    ` : ''}
+
+    ${newArrivals.length > 0 ? `
+      <div style="margin: 30px 0;">
+        <h3 style="margin: 0 0 20px; color: #1e293b; font-size: 22px; font-weight: 700; text-align: center;">
+          ✨ Fresh Arrivals
+        </h3>
+        ${newArrivalsHtml}
+      </div>
+    ` : ''}
+
+    <div style="text-align: center; margin: 40px 0 30px;">
+      <a href="${baseUrl}/products" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #ffffff; padding: 16px 40px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600; font-size: 16px;">
+        View All Products
+      </a>
+    </div>
+
+    <div style="background: #f8fafc; border-radius: 8px; padding: 20px; margin: 25px 0; text-align: center;">
+      <p style="margin: 0 0 10px; color: #475569; font-size: 14px;">
+        You're receiving this email because you subscribed to our newsletter.
+      </p>
+      <a href="${baseUrl}/api/newsletter/unsubscribe?email=${encodeURIComponent(email)}" style="color: #6366f1; text-decoration: none; font-size: 14px;">
+        Unsubscribe from newsletter
+      </a>
+    </div>
+  `;
+
+  return sendEmail(
+    email,
+    '🔥 Hot Deals & New Arrivals - Easy Shopping',
+    getBaseTemplate(content, 'Check out our latest deals and new products!'),
+    `Hot Deals & New Arrivals!\n\nDon't miss out on these amazing offers. Visit ${baseUrl}/products to see more.\n\nUnsubscribe: ${baseUrl}/api/newsletter/unsubscribe?email=${encodeURIComponent(email)}`
+  );
+};
+
+export const sendWelcomeNewsletterEmail = async (email: string): Promise<SendEmailResult> => {
+  const baseUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
+  
+  const content = `
+    <div style="text-align: center; margin-bottom: 30px;">
+      <span style="font-size: 48px;">🎉</span>
+      <h2 style="margin: 15px 0 10px; color: #1e293b; font-size: 28px;">Welcome to Easy Shopping!</h2>
+      <p style="margin: 0; color: #64748b; font-size: 16px;">Thanks for subscribing to our newsletter</p>
+    </div>
+
+    <p style="margin: 20px 0; color: #475569; font-size: 16px; line-height: 1.6;">
+      You're now part of our exclusive community! Here's what you can expect:
+    </p>
+
+    <div style="background: #f8fafc; border-radius: 12px; padding: 25px; margin: 25px 0;">
+      <ul style="margin: 0; padding: 0 0 0 20px; color: #475569; font-size: 15px; line-height: 2;">
+        <li>🔥 <strong>Hot Deals</strong> - Special offers and discounts up to 70% off</li>
+        <li>✨ <strong>New Arrivals</strong> - Be the first to see our latest products</li>
+        <li>🎁 <strong>Free Giveaways</strong> - Exclusive contests and prizes</li>
+        <li>💎 <strong>VIP Access</strong> - Early access to sales and limited editions</li>
+      </ul>
+    </div>
+
+    <div style="text-align: center; margin: 40px 0 30px;">
+      <a href="${baseUrl}/products" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #ffffff; padding: 16px 40px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600; font-size: 16px;">
+        Start Shopping
+      </a>
+    </div>
+
+    <div style="background: #dbeafe; border-radius: 8px; padding: 20px; margin: 25px 0; text-align: center;">
+      <p style="margin: 0; color: #1e40af; font-size: 14px;">
+        💌 You'll receive updates about new deals and arrivals weekly!
+      </p>
+    </div>
+  `;
+
+  return sendEmail(
+    email,
+    '🎉 Welcome to Easy Shopping Newsletter!',
+    getBaseTemplate(content, 'Welcome to our exclusive newsletter!'),
+    `Welcome to Easy Shopping!\n\nThanks for subscribing! You'll now receive updates about hot deals, new arrivals, and special offers.\n\nVisit ${baseUrl}/products to start shopping.`
+  );
+};

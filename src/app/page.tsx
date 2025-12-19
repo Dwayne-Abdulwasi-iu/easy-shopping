@@ -69,6 +69,9 @@ export default function HomePage() {
   const [newArrivals, setNewArrivals] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [stats, setStats] = useState<Stats>({ products: 50000, categories: 120, countries: 195, rating: 4.9 })
+  const [newsletterEmail, setNewsletterEmail] = useState('')
+  const [newsletterStatus, setNewsletterStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const [newsletterMessage, setNewsletterMessage] = useState('')
 
   useEffect(() => {
     fetchData()
@@ -93,6 +96,48 @@ export default function HomePage() {
       if (siteStats) setStats(siteStats)
     } catch (error) {
       console.error('Failed to fetch home data:', error)
+    }
+  }
+
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    // Basic email validation
+    const emailRegex = /^\S+@\S+\.\S+$/
+    if (!emailRegex.test(newsletterEmail)) {
+      setNewsletterStatus('error')
+      setNewsletterMessage('Please enter a valid email address')
+      setTimeout(() => setNewsletterStatus('idle'), 3000)
+      return
+    }
+
+    setNewsletterStatus('loading')
+
+    try {
+      const response = await fetch(`${API_URL}/api/newsletter/subscribe`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: newsletterEmail })
+      })
+
+      const data = await response.json()
+
+      if (response.ok) {
+        setNewsletterStatus('success')
+        setNewsletterMessage(data.message || 'Successfully subscribed!')
+        setNewsletterEmail('')
+        setTimeout(() => setNewsletterStatus('idle'), 5000)
+      } else {
+        setNewsletterStatus('error')
+        setNewsletterMessage(data.message || 'Failed to subscribe. Please try again.')
+        setTimeout(() => setNewsletterStatus('idle'), 3000)
+      }
+    } catch (error) {
+      setNewsletterStatus('error')
+      setNewsletterMessage('Something went wrong. Please try again later.')
+      setTimeout(() => setNewsletterStatus('idle'), 3000)
     }
   }
 
@@ -485,14 +530,48 @@ export default function HomePage() {
               <h2>Stay Updated</h2>
               <p>Subscribe to get special offers, free giveaways, and once-in-a-lifetime deals.</p>
             </div>
-            <div className="newsletter-form">
+            <form className="newsletter-form" onSubmit={handleNewsletterSubmit}>
               <input 
                 type="email" 
                 placeholder="Enter your email address" 
                 className="newsletter-input"
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                disabled={newsletterStatus === 'loading'}
+                required
               />
-              <button className="btn btn-primary btn-lg">Subscribe</button>
-            </div>
+              <button 
+                type="submit" 
+                className="btn btn-primary btn-lg"
+                disabled={newsletterStatus === 'loading'}
+              >
+                {newsletterStatus === 'loading' ? 'Subscribing...' : 'Subscribe'}
+              </button>
+            </form>
+            {newsletterStatus === 'success' && (
+              <div style={{ 
+                marginTop: '1rem', 
+                padding: '0.75rem 1rem', 
+                background: '#10b981', 
+                color: 'white', 
+                borderRadius: '8px',
+                textAlign: 'center'
+              }}>
+                {newsletterMessage}
+              </div>
+            )}
+            {newsletterStatus === 'error' && (
+              <div style={{ 
+                marginTop: '1rem', 
+                padding: '0.75rem 1rem', 
+                background: '#ef4444', 
+                color: 'white', 
+                borderRadius: '8px',
+                textAlign: 'center'
+              }}>
+                {newsletterMessage}
+              </div>
+            )}
           </div>
         </div>
       </section>
