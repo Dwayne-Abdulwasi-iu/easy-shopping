@@ -4,9 +4,11 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Mail, Lock, Eye, EyeOff } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
+import { useCart } from '@/contexts/CartContext'
 
 export default function LoginPage() {
   const toast = useToast()
+  const { syncCartOnLogin } = useCart()
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -27,6 +29,9 @@ export default function LoginPage() {
         localStorage.setItem('token', data.token)
         localStorage.setItem('user', JSON.stringify(data.user))
         try { document.cookie = `token=${data.token}; Path=/; max-age=3600`; } catch(e){}
+        
+        // Sync cart from localStorage to API
+        await syncCartOnLogin()
         
         // Redirect based on user role
         if (data.user.role === 'admin') {

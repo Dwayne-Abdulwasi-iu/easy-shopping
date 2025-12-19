@@ -1,6 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useState, useEffect } from 'react'
+import { API_URL } from '@/config/api'
 
 interface CartItem {
   id: string
@@ -22,6 +23,8 @@ interface CartContextType {
   clearCart: () => void
   getTotalPrice: () => number
   getTotalItems: () => number
+  syncCartOnLogin: () => Promise<void>
+  handleLogout: () => void
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined)
@@ -29,50 +32,163 @@ const CartContext = createContext<CartContextType | undefined>(undefined)
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [isLoaded, setIsLoaded] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
 
+  // Check authentication status
   useEffect(() => {
-    // Load cart from localStorage
-    const savedCart = localStorage.getItem('cart')
-    if (savedCart) {
-      try {
-        setItems(JSON.parse(savedCart))
-      } catch (error) {
-        console.error('Failed to load cart from localStorage:', error)
-      }
-    }
-    setIsLoaded(true)
+    const token = localStorage.getItem('token')
+    setIsAuthenticated(!!token)
   }, [])
 
+  // Load cart from localStorage or API
   useEffect(() => {
-    // Save cart to localStorage (only after initial load)
-    if (isLoaded) {
+    const loadCart = async () => {
+      if (isAuthenticated) {
+        // Load from API for authenticated users
+        try {
+          const token = localStorage.getItem('token')
+          const res = await fetch(`${API_URL}/api/cart`, {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          })
+          
+          if (res.ok) {
+            const data = await res.json()
+            setItems(data.items.map((item: any) => ({
+              id: item.productId,
+              name: item.name,
+              price: item.price,
+              image: item.image,
+              quantity: item.quantity
+            })))
+          }
+        } catch (error) {
+          console.error('Failed to load cart from API:', error)
+          // Fallback to localStorage on error
+          loadFromLocalStorage()
+        }
+      } else {
+        // Load from localStorage for guests
+        loadFromLocalStorage()
+      }
+      setIsLoaded(true)
+    }
+
+    const loadFromLocalStorage = () => {
+      const savedCart = localStorage.getItem('cart')
+      if (savedCart) {
+        try {
+          setItems(JSON.parse(savedCart))
+        } catch (error) {
+          console.error('Failed to load cart from localStorage:', error)
+        }
+      }
+    }
+
+    loadCart()
+  }, [isAuthenticated])
+
+  // Save cart to localStorage for guests, or sync with API for authenticated users
+  useEffect(() => {
+    if (!isLoaded) return
+
+    if (isAuthenticated) {
+      // Don't auto-save to localStorage for authenticated users
+      // The API is the source of truth
+    } else {
+      // Save to localStorage for guests
       localStorage.setItem('cart', JSON.stringify(items))
     }
-  }, [items, isLoaded])
+  }, [items, isLoaded, isAuthenticated])
 
-  const addItem = (newItem: Omit<CartItem, 'quantity'>) => {
-    setItems(prev => {
-      const existingItem = prev.find(item => item.id === newItem.id)
-      if (existingItem) {
-        return prev.map(item =>
-          item.id === newItem.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        )
+  const addItem = async (newItem: Omit<CartItem, 'quantity'>) => {
+    if (isAuthenticated) {
+      // Add to API for authenticated users
+      try {
+        const token = localStorage.getItem('token')
+        await fetch(`${API_URL}/api/cart`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            productId: newItem.id,
+            quantity: 1
+          })
+        })
+
+        // Update local state
+        setItems(prev => {
+          const existingItem = prev.find(item => item.id === newItem.id)
+          if (existingItem) {
+            return prev.map(item =>
+              item.id === newItem.id
+                ? { ...item, quantity: item.quantity + 1 }
+                : item
+            )
+          }
+          return [...prev, { ...newItem, quantity: 1 }]
+        })
+      } catch (error) {
+        console.error('Failed to add item to cart API:', error)
       }
-      return [...prev, { ...newItem, quantity: 1 }]
-    })
+    } else {
+      // Add to localStorage for guests
+      setItems(prev => {
+        const existingItem = prev.find(item => item.id === newItem.id)
+        if (existingItem) {
+          return prev.map(item =>
+            item.id === newItem.id
+              ? { ...item, quantity: item.quantity + 1 }
+              : item
+          )
+        }
+        return [...prev, { ...newItem, quantity: 1 }]
+      })
+    }
   }
 
-  const removeItem = (id: string) => {
+  const removeItem = async (id: string) => {
+    if (isAuthenticated) {
+      try {
+        const token = localStorage.getItem('token')
+        await fetch(`${API_URL}/api/cart/${id}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        })
+      } catch (error) {
+        console.error('Failed to remove item from cart API:', error)
+      }
+    }
     setItems(prev => prev.filter(item => item.id !== id))
   }
 
-  const updateQuantity = (id: string, quantity: number) => {
+  const updateQuantity = async (id: string, quantity: number) => {
     if (quantity <= 0) {
       removeItem(id)
       return
     }
+
+    if (isAuthenticated) {
+      try {
+        const token = localStorage.getItem('token')
+        await fetch(`${API_URL}/api/cart/${id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ quantity })
+        })
+      } catch (error) {
+        console.error('Failed to update cart item API:', error)
+      }
+    }
+
     setItems(prev =>
       prev.map(item =>
         item.id === id ? { ...item, quantity } : item
@@ -80,7 +196,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     )
   }
 
-  const clearCart = () => {
+  const clearCart = async () => {
+    if (isAuthenticated) {
+      try {
+        const token = localStorage.getItem('token')
+        await fetch(`${API_URL}/api/cart`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        })
+      } catch (error) {
+        console.error('Failed to clear cart API:', error)
+      }
+    }
     setItems([])
   }
 
@@ -92,6 +221,69 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return items.reduce((total, item) => total + item.quantity, 0)
   }
 
+  // Sync cart when user logs in - merge localStorage cart with API cart
+  const syncCartOnLogin = async () => {
+    const localCart = localStorage.getItem('cart')
+    if (!localCart) {
+      // No local cart, just load from API
+      setIsAuthenticated(true)
+      return
+    }
+
+    try {
+      const localItems: CartItem[] = JSON.parse(localCart)
+      const token = localStorage.getItem('token')
+
+      // Merge local cart with API cart
+      for (const item of localItems) {
+        await fetch(`${API_URL}/api/cart`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            productId: item.id,
+            quantity: item.quantity
+          })
+        })
+      }
+
+      // Clear localStorage cart after merging
+      localStorage.removeItem('cart')
+
+      // Reload cart from API
+      const res = await fetch(`${API_URL}/api/cart`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        setItems(data.items.map((item: any) => ({
+          id: item.productId,
+          name: item.name,
+          price: item.price,
+          image: item.image,
+          quantity: item.quantity
+        })))
+      }
+
+      setIsAuthenticated(true)
+    } catch (error) {
+      console.error('Failed to sync cart on login:', error)
+      setIsAuthenticated(true)
+    }
+  }
+
+  // Handle logout - switch back to localStorage mode
+  const handleLogout = () => {
+    setIsAuthenticated(false)
+    setItems([])
+    localStorage.removeItem('cart')
+  }
+
   return (
     <CartContext.Provider value={{
       items,
@@ -100,7 +292,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       updateQuantity,
       clearCart,
       getTotalPrice,
-      getTotalItems
+      getTotalItems,
+      syncCartOnLogin,
+      handleLogout
     }}>
       {children}
     </CartContext.Provider>
