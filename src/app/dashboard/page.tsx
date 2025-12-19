@@ -1022,8 +1022,8 @@ export default function DashboardPage() {
                     setIsAddingAddress(true)
                     setEditingAddress(null)
                     setAddressForm({
-                      label: '', street: '', city: '', state: '',
-                      country: '', zipCode: '', phone: '', isDefault: false
+                      fullName: '', phone: '', address: '', city: '', state: '',
+                      country: '', postalCode: '', isDefault: false
                     })
                   }}
                 >
