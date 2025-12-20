@@ -28,7 +28,7 @@ router.post('/subscribe', asyncHandler(async (req, res) => {
   if (existingSubscription) {
     if (existingSubscription.isActive) {
       return res.status(400).json({
-        error: 'This email is already subscribed'
+        message: 'This email is already subscribed to our newsletter!'
       })
     } else {
       // Reactivate subscription
