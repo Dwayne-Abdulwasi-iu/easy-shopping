@@ -15,48 +15,63 @@ router.post('/subscribe', asyncHandler(async (req, res) => {
     throw new Error('Email is required')
   }
 
-  // Check if email already exists
-  const existingSubscription = await Newsletter.findOne({ email })
-  
-  if (existingSubscription) {
-    if (existingSubscription.isActive) {
-      res.status(400)
-      throw new Error('This email is already subscribed')
-    } else {
-      // Reactivate subscription
-      existingSubscription.isActive = true
-      existingSubscription.subscribedAt = new Date()
-      await existingSubscription.save()
-      
-      // Send welcome email
-      try {
-        await sendWelcomeNewsletterEmail(email)
-      } catch (emailError) {
-        console.error('Failed to send welcome email:', emailError)
-      }
-      
-      res.status(200).json({
-        message: 'Welcome back! Your subscription has been reactivated.',
-        subscription: existingSubscription
-      })
-      return
-    }
+  // Validate email format
+  const emailRegex = /^\S+@\S+\.\S+$/
+  if (!emailRegex.test(email)) {
+    res.status(400)
+    throw new Error('Please provide a valid email address')
   }
 
-  // Create new subscription
-  const subscription = await Newsletter.create({ email })
-
-  // Send welcome email
   try {
-    await sendWelcomeNewsletterEmail(email)
-  } catch (emailError) {
-    console.error('Failed to send welcome email:', emailError)
-  }
+    // Check if email already exists
+    const existingSubscription = await Newsletter.findOne({ email })
+    
+    if (existingSubscription) {
+      if (existingSubscription.isActive) {
+        res.status(400)
+        throw new Error('This email is already subscribed')
+      } else {
+        // Reactivate subscription
+        existingSubscription.isActive = true
+        existingSubscription.subscribedAt = new Date()
+        await existingSubscription.save()
+        
+        // Send welcome email (non-blocking)
+        sendWelcomeNewsletterEmail(email).catch(emailError => {
+          console.error('Failed to send welcome email:', emailError)
+        })
+        
+        res.status(200).json({
+          message: 'Welcome back! Your subscription has been reactivated.',
+          subscription: {
+            email: existingSubscription.email,
+            subscribedAt: existingSubscription.subscribedAt
+          }
+        })
+        return
+      }
+    }
 
-  res.status(201).json({
-    message: 'Successfully subscribed to our newsletter!',
-    subscription
-  })
+    // Create new subscription
+    const subscription = await Newsletter.create({ email })
+
+    // Send welcome email (non-blocking)
+    sendWelcomeNewsletterEmail(email).catch(emailError => {
+      console.error('Failed to send welcome email:', emailError)
+    })
+
+    res.status(201).json({
+      message: 'Successfully subscribed to our newsletter!',
+      subscription: {
+        email: subscription.email,
+        subscribedAt: subscription.subscribedAt
+      }
+    })
+  } catch (error: any) {
+    console.error('Newsletter subscription error:', error)
+    // Re-throw to be handled by error handler
+    throw error
+  }
 }))
 
 // Unsubscribe from newsletter

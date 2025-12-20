@@ -223,6 +223,13 @@ const sendEmail = async (
   html: string,
   text?: string
 ): Promise<SendEmailResult> => {
+  // Check if email is configured
+  const config = getEmailConfig();
+  if (!config.auth.user && !config.auth.pass && !config.auth.apiKey) {
+    console.warn('⚠️  Email not configured - skipping email send');
+    return { success: false, error: new Error('Email not configured') };
+  }
+
   const mailOptions = {
     from: `"Easy Shopping" <${process.env.EMAIL_FROM || process.env.EMAIL_USER || 'noreply@easyshopping.com'}>`,
     to,
@@ -232,8 +239,8 @@ const sendEmail = async (
   };
 
   try {
-    // In development mode, log instead of sending
-    if (process.env.NODE_ENV === 'development' && process.env.EMAIL_MOCK === 'true') {
+    // In development mode or when email mocking is enabled, log instead of sending
+    if (process.env.EMAIL_MOCK === 'true' || (!config.auth.user && !config.auth.pass && !config.auth.apiKey)) {
       console.log('📧 [MOCK EMAIL]');
       console.log(`   To: ${to}`);
       console.log(`   Subject: ${subject}`);
