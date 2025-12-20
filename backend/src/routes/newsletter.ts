@@ -110,8 +110,9 @@ router.post('/send', asyncHandler(async (req, res) => {
   const subscribers = await Newsletter.find({ isActive: true })
 
   if (subscribers.length === 0) {
-    res.status(404)
-    throw new Error('No active subscribers found')
+    return res.status(404).json({
+      error: 'No active subscribers found'
+    })
   }
 
   // Get hot deals (products with original price, sorted by newest)
@@ -138,8 +139,9 @@ router.post('/send', asyncHandler(async (req, res) => {
     .lean()
 
   if (deals.length === 0 && newArrivals.length === 0) {
-    res.status(400)
-    throw new Error('No deals or new arrivals to send')
+    return res.status(400).json({
+      error: 'No deals or new arrivals available to send. Please add products first.'
+    })
   }
 
   // Send emails to all subscribers
@@ -152,11 +154,11 @@ router.post('/send', asyncHandler(async (req, res) => {
   )
 
   const results = await Promise.all(emailPromises)
-  const successCount = results.filter(r => r.success).length
+  const successCount = results.filter(r => r && r.success).length
   const failCount = results.length - successCount
 
   res.status(200).json({
-    message: `Newsletter sent successfully`,
+    message: `Newsletter sent to ${successCount} subscribers`,
     totalSubscribers: subscribers.length,
     successCount,
     failCount,
