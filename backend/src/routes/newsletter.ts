@@ -117,8 +117,7 @@ router.post('/send', asyncHandler(async (req, res) => {
 
   // Get hot deals (products with original price, sorted by newest)
   const deals = await Product.find({ 
-    isActive: true, 
-    inStock: true,
+    stock: { $gt: 0 },
     originalPrice: { $exists: true, $ne: null }
   })
     .sort({ createdAt: -1 })
@@ -130,8 +129,7 @@ router.post('/send', asyncHandler(async (req, res) => {
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
   
   const newArrivals = await Product.find({
-    isActive: true,
-    inStock: true,
+    stock: { $gt: 0 },
     createdAt: { $gte: thirtyDaysAgo }
   })
     .sort({ createdAt: -1 })
