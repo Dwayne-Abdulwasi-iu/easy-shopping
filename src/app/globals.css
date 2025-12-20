@@ -11166,12 +11166,25 @@ table.desktop-only {
   .admin-sidebar {
     position: fixed;
     left: -280px;
+    width: 280px;
     transition: left 0.3s ease;
+    z-index: 1000;
   }
   
   /* Show sidebar when mobile-open class is added */
   .admin-sidebar.mobile-open {
     left: 0;
+  }
+  
+  /* Ensure nav items show both icon and text */
+  .admin-sidebar .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .admin-sidebar .nav-item span {
+    display: inline-block;
   }
   
   /* Show mobile overlay */
