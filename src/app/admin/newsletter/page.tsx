@@ -17,11 +17,18 @@ export default function AdminNewsletterPage() {
 
   const fetchSubscribers = async () => {
     try {
-      const response = await fetch(`${API_URL}/api/newsletter/subscribers`)
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${API_URL}/api/newsletter/subscribers`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      })
       if (response.ok) {
         const data = await response.json()
         setSubscribers(data.subscribers || [])
         setStats({ count: data.count || 0 })
+      } else {
+        console.error('Failed to fetch subscribers:', response.status)
       }
     } catch (error) {
       console.error('Failed to fetch subscribers:', error)
@@ -37,10 +44,12 @@ export default function AdminNewsletterPage() {
     setResult(null)
 
     try {
+      const token = localStorage.getItem('token')
       const response = await fetch(`${API_URL}/api/newsletter/send`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
         }
       })
 
@@ -55,13 +64,13 @@ export default function AdminNewsletterPage() {
       } else {
         setResult({
           success: false,
-          message: data.message || 'Failed to send newsletter'
+          message: data.error || data.message || 'Failed to send newsletter'
         })
       }
     } catch (error) {
       setResult({
         success: false,
-        message: 'Failed to send newsletter'
+        message: 'Something went wrong. Please try again later.'
       })
     } finally {
       setSending(false)
