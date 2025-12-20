@@ -13581,8 +13581,14 @@ table.desktop-only {
     padding: 0.75rem;
   }
   
-  .nav-item span:not(.nav-badge) {
+  /* Hide text in user dashboard nav only, not admin sidebar */
+  .dashboard-nav .nav-item span:not(.nav-badge) {
     display: none;
+  }
+  
+  /* Ensure admin sidebar always shows text */
+  .admin-sidebar .nav-item span {
+    display: inline-block !important;
   }
   
   .nav-arrow {
