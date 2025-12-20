@@ -147,29 +147,32 @@ router.post('/send', asyncHandler(async (req, res) => {
       })
     }
 
-    // Send emails to all subscribers
-    const emailPromises = subscribers.map(subscriber => 
-      sendNewsletterEmail(subscriber.email, deals, newArrivals)
-        .catch(error => {
-          console.error(`Failed to send email to ${subscriber.email}:`, error)
-          return { success: false, email: subscriber.email }
-        })
-    )
-
-    const results = await Promise.all(emailPromises)
-    const successCount = results.filter(r => r && r.success).length
-    const failCount = results.length - successCount
-
-    console.log(`✅ Newsletter sent: ${successCount} success, ${failCount} failed`)
-
+    // Send response immediately to prevent timeout
     res.status(200).json({
-      message: `Newsletter sent to ${successCount} subscribers`,
+      message: `Sending newsletter to ${subscribers.length} subscribers`,
       totalSubscribers: subscribers.length,
-      successCount,
-      failCount,
       dealsCount: deals.length,
-      newArrivalsCount: newArrivals.length
+      newArrivalsCount: newArrivals.length,
+      status: 'processing'
     })
+
+    // Send emails in background (non-blocking)
+    Promise.all(
+      subscribers.map(subscriber => 
+        sendNewsletterEmail(subscriber.email, deals, newArrivals)
+          .catch(error => {
+            console.error(`Failed to send email to ${subscriber.email}:`, error)
+            return { success: false, email: subscriber.email }
+          })
+      )
+    ).then(results => {
+      const successCount = results.filter(r => r && r.success).length
+      const failCount = results.length - successCount
+      console.log(`✅ Newsletter sent: ${successCount} success, ${failCount} failed`)
+    }).catch(error => {
+      console.error('Background email sending error:', error)
+    })
+
   } catch (error: any) {
     console.error('Newsletter send error:', error)
     res.status(500).json({
