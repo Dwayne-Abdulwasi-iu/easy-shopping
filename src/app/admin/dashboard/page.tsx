@@ -27,7 +27,8 @@ import {
   UserPlus,
   AlertTriangle,
   X,
-  Menu
+  Menu,
+  Mail
 } from 'lucide-react'
 
 interface DashboardStats {
@@ -371,6 +372,10 @@ export default function AdminDashboard() {
             <TrendingUp size={20} />
             <span>Analytics</span>
           </Link>
+          <Link href="/admin/newsletter" className="nav-item" onClick={() => setMobileMenuOpen(false)}>
+            <Mail size={20} />
+            <span>Newsletter</span>
+          </Link>
         </nav>
 
         <div className="sidebar-footer">
@@ -597,7 +602,14 @@ export default function AdminDashboard() {
             </div>
             <ChevronRight className="qa-arrow" />
           </Link>
-        </div>
+          <Link href="/admin/newsletter" className="quick-action-card">
+            <div className="qa-icon qa-pink"><Mail /></div>
+            <div className="qa-content">
+              <h3>Newsletter</h3>
+              <p>Send emails to subscribers</p>
+            </div>
+            <ChevronRight className="qa-arrow" />
+          </Link>        </div>
 
         {/* Data Tables */}
         <div className="dashboard-tables">

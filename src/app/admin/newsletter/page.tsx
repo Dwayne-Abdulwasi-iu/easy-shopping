@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Mail, Send, Users, CheckCircle, XCircle } from 'lucide-react'
+import Link from 'next/link'
+import { Mail, Send, Users, CheckCircle, XCircle, ArrowLeft } from 'lucide-react'
 import { API_URL } from '@/config/api'
 
 export default function AdminNewsletterPage() {
@@ -69,6 +70,25 @@ export default function AdminNewsletterPage() {
 
   return (
     <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
+      {/* Back to Dashboard */}
+      <div style={{ marginBottom: '1.5rem' }}>
+        <Link 
+          href="/admin/dashboard" 
+          style={{ 
+            display: 'inline-flex', 
+            alignItems: 'center', 
+            gap: '0.5rem', 
+            color: '#667eea',
+            textDecoration: 'none',
+            fontSize: '0.95rem',
+            fontWeight: '500'
+          }}
+        >
+          <ArrowLeft size={18} />
+          Back to Dashboard
+        </Link>
+      </div>
+
       <div style={{ marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '2rem', fontWeight: 'bold', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <Mail size={32} />
