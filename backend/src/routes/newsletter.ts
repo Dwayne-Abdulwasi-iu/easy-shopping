@@ -106,63 +106,77 @@ router.get('/subscribers', asyncHandler(async (req, res) => {
 
 // Send newsletter to all subscribers
 router.post('/send', asyncHandler(async (req, res) => {
-  // Get all active subscribers
-  const subscribers = await Newsletter.find({ isActive: true })
+  try {
+    // Get all active subscribers
+    const subscribers = await Newsletter.find({ isActive: true })
 
-  if (subscribers.length === 0) {
-    return res.status(404).json({
-      error: 'No active subscribers found'
-    })
-  }
-
-  // Get hot deals (products with original price, sorted by newest)
-  const deals = await Product.find({ 
-    stock: { $gt: 0 },
-    originalPrice: { $exists: true, $ne: null }
-  })
-    .sort({ createdAt: -1 })
-    .limit(4)
-    .lean()
-
-  // Get new arrivals (newest products from last 30 days)
-  const thirtyDaysAgo = new Date()
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-  
-  const newArrivals = await Product.find({
-    stock: { $gt: 0 },
-    createdAt: { $gte: thirtyDaysAgo }
-  })
-    .sort({ createdAt: -1 })
-    .limit(4)
-    .lean()
-
-  if (deals.length === 0 && newArrivals.length === 0) {
-    return res.status(400).json({
-      error: 'No deals or new arrivals available to send. Please add products first.'
-    })
-  }
-
-  // Send emails to all subscribers
-  const emailPromises = subscribers.map(subscriber => 
-    sendNewsletterEmail(subscriber.email, deals, newArrivals)
-      .catch(error => {
-        console.error(`Failed to send email to ${subscriber.email}:`, error)
-        return { success: false, email: subscriber.email }
+    if (subscribers.length === 0) {
+      return res.status(404).json({
+        error: 'No active subscribers found'
       })
-  )
+    }
 
-  const results = await Promise.all(emailPromises)
-  const successCount = results.filter(r => r && r.success).length
-  const failCount = results.length - successCount
+    console.log(`📧 Sending newsletter to ${subscribers.length} subscribers`)
 
-  res.status(200).json({
-    message: `Newsletter sent to ${successCount} subscribers`,
-    totalSubscribers: subscribers.length,
-    successCount,
-    failCount,
-    dealsCount: deals.length,
-    newArrivalsCount: newArrivals.length
-  })
+    // Get hot deals (products with original price, sorted by newest)
+    const deals = await Product.find({ 
+      stock: { $gt: 0 },
+      originalPrice: { $exists: true, $ne: null }
+    })
+      .sort({ createdAt: -1 })
+      .limit(4)
+      .lean()
+
+    // Get new arrivals (newest products from last 30 days)
+    const thirtyDaysAgo = new Date()
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
+    
+    const newArrivals = await Product.find({
+      stock: { $gt: 0 },
+      createdAt: { $gte: thirtyDaysAgo }
+    })
+      .sort({ createdAt: -1 })
+      .limit(4)
+      .lean()
+
+    console.log(`📦 Found ${deals.length} deals and ${newArrivals.length} new arrivals`)
+
+    if (deals.length === 0 && newArrivals.length === 0) {
+      return res.status(400).json({
+        error: 'No deals or new arrivals available to send. Please add products first.'
+      })
+    }
+
+    // Send emails to all subscribers
+    const emailPromises = subscribers.map(subscriber => 
+      sendNewsletterEmail(subscriber.email, deals, newArrivals)
+        .catch(error => {
+          console.error(`Failed to send email to ${subscriber.email}:`, error)
+          return { success: false, email: subscriber.email }
+        })
+    )
+
+    const results = await Promise.all(emailPromises)
+    const successCount = results.filter(r => r && r.success).length
+    const failCount = results.length - successCount
+
+    console.log(`✅ Newsletter sent: ${successCount} success, ${failCount} failed`)
+
+    res.status(200).json({
+      message: `Newsletter sent to ${successCount} subscribers`,
+      totalSubscribers: subscribers.length,
+      successCount,
+      failCount,
+      dealsCount: deals.length,
+      newArrivalsCount: newArrivals.length
+    })
+  } catch (error: any) {
+    console.error('Newsletter send error:', error)
+    res.status(500).json({
+      error: 'Failed to send newsletter',
+      message: error.message
+    })
+  }
 }))
 
 export default router
