@@ -11195,6 +11195,25 @@ table.desktop-only {
 }
 
 @media (max-width: 768px) {
+  /* Topbar - Mobile optimized */
+  .admin-topbar {
+    padding: 0.75rem 1rem;
+  }
+  
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  
+  .topbar-left h1 {
+    font-size: 1.1rem;
+  }
+  
+  .topbar-date {
+    display: none;
+  }
+  
   /* Stats Grid - Compact 2-column layout */
   .dashboard-stats {
     grid-template-columns: repeat(2, 1fr);
