@@ -98,7 +98,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', authenticateToken, userRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/home', homeRoutes);
-app.use('/api/cart', authenticateToken, cartRoutes);
+app.use('/api/cart', cartRoutes); // Cart handles auth internally for guest/user support
 app.use('/api/orders', authenticateToken, orderRoutes);
 app.use('/api/payments', paymentRoutes); // Payment routes handle their own auth
 app.use('/api/admin', authenticateToken, adminRoutes);
@@ -108,7 +108,7 @@ app.use('/api/admin/stats', adminStatsRouter);
 app.use('/api/admin/sales', adminSalesRouter);
 app.use('/api/admin/orders', adminOrdersRouter);
 app.use('/api/categories', categoryRoutes);
-app.use('/api/wishlist', wishlistRoutes);
+app.use('/api/wishlist', wishlistRoutes); // Wishlist handles auth at route level
 app.use('/api/addresses', authenticateToken, addressRoutes);
 app.use('/api/newsletter', newsletterRoutes);
 

@@ -94,3 +94,36 @@ export const requireCountryAccess = (req: AuthenticatedRequest, res: Response, n
 
   next();
 };
+
+// Optional authentication - doesn't fail if no token, just sets req.user if valid token provided
+export const optionalAuth = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (!token) {
+    // No token provided, continue without authentication
+    return next();
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret') as any;
+    const user = await User.findById(decoded.userId);
+
+    if (user && user.status === 'active') {
+      req.user = {
+        id: user._id.toString(),
+        email: user.email,
+        role: user.role,
+        country: user.country
+      };
+    }
+  } catch (error) {
+    // Invalid token - just continue without setting user
+  }
+
+  next();
+};

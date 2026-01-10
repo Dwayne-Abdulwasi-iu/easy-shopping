@@ -1,17 +1,21 @@
 import { Router } from 'express';
 import { Wishlist } from '../models/Wishlist';
 import { Product } from '../models/Product';
-import { AuthenticatedRequest, authenticateToken } from '../middleware/auth';
+import { AuthenticatedRequest, optionalAuth } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 
 const router = Router();
 
+// Apply optional authentication to all routes
+router.use(optionalAuth);
+
 // Get user's wishlist
-router.get('/', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
+router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
 
+  // For guest users, return empty wishlist (they'll use localStorage)
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.json({ success: true, wishlist: { items: [], itemCount: 0 } });
   }
 
   let wishlist = await Wishlist.findOne({ userId }).populate({
@@ -56,12 +60,13 @@ router.get('/', authenticateToken, asyncHandler(async (req: AuthenticatedRequest
 }));
 
 // Add item to wishlist
-router.post('/add', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
+router.post('/add', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
   const { productId } = req.body;
 
+  // Guests should use localStorage, return success for API compatibility
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.json({ success: true, message: 'Wishlist managed locally', itemCount: 0 });
   }
 
   if (!productId) {
@@ -105,12 +110,13 @@ router.post('/add', authenticateToken, asyncHandler(async (req: AuthenticatedReq
 }));
 
 // Remove item from wishlist
-router.delete('/remove/:productId', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
+router.delete('/remove/:productId', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
   const { productId } = req.params;
 
+  // Guests should use localStorage, return success for API compatibility
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.json({ success: true, message: 'Wishlist managed locally', itemCount: 0 });
   }
 
   const wishlist = await Wishlist.findOne({ userId });
@@ -133,12 +139,13 @@ router.delete('/remove/:productId', authenticateToken, asyncHandler(async (req: 
 }));
 
 // Toggle wishlist item (add if not exists, remove if exists)
-router.post('/toggle', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
+router.post('/toggle', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
   const { productId } = req.body;
 
+  // Guests should use localStorage, return success for API compatibility
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.json({ success: true, added: false, message: 'Wishlist managed locally', itemCount: 0 });
   }
 
   if (!productId) {
@@ -186,12 +193,13 @@ router.post('/toggle', authenticateToken, asyncHandler(async (req: Authenticated
 }));
 
 // Check if product is in wishlist
-router.get('/check/:productId', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
+router.get('/check/:productId', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
   const { productId } = req.params;
 
+  // Guests should use localStorage
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.json({ success: true, isInWishlist: false });
   }
 
   const wishlist = await Wishlist.findOne({ userId });
@@ -207,11 +215,12 @@ router.get('/check/:productId', authenticateToken, asyncHandler(async (req: Auth
 }));
 
 // Clear entire wishlist
-router.delete('/clear', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
+router.delete('/clear', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
 
+  // Guests should use localStorage, return success for API compatibility
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.json({ success: true, message: 'Wishlist managed locally' });
   }
 
   const wishlist = await Wishlist.findOne({ userId });

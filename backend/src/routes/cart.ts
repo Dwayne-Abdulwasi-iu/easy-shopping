@@ -1,17 +1,21 @@
 import { Router } from 'express';
 import { Cart } from '../models/Cart';
 import { Product } from '../models/Product';
-import { AuthenticatedRequest } from '../middleware/auth';
+import { AuthenticatedRequest, optionalAuth } from '../middleware/auth';
 import { asyncHandler } from '../middleware/errorHandler';
 
 const router = Router();
+
+// Apply optional authentication to all routes
+router.use(optionalAuth);
 
 // Get user cart
 router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
 
+  // For guest users, return empty cart (they'll use localStorage)
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.json({ items: [], total: 0 });
   }
 
   let cart = await Cart.findOne({ user: userId }).populate('items.product');
@@ -43,8 +47,9 @@ router.post('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
   const { productId, quantity = 1 } = req.body;
 
+  // Guests should use localStorage, return success for API compatibility
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.status(200).json({ message: 'Cart managed locally', cart: { items: 0, total: 0 } });
   }
 
   // Verify product exists
@@ -87,8 +92,9 @@ router.put('/:productId', asyncHandler(async (req: AuthenticatedRequest, res: an
   const { productId } = req.params;
   const { quantity } = req.body;
 
+  // Guests should use localStorage, return success for API compatibility
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.status(200).json({ message: 'Cart managed locally' });
   }
 
   const cart = await Cart.findOne({ user: userId });
@@ -120,8 +126,9 @@ router.delete('/:productId', asyncHandler(async (req: AuthenticatedRequest, res:
   const userId = req.user?.id;
   const { productId } = req.params;
 
+  // Guests should use localStorage, return success for API compatibility
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.status(200).json({ message: 'Cart managed locally' });
   }
 
   const cart = await Cart.findOne({ user: userId });
@@ -142,8 +149,9 @@ router.delete('/:productId', asyncHandler(async (req: AuthenticatedRequest, res:
 router.delete('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
 
+  // Guests should use localStorage, return success for API compatibility
   if (!userId) {
-    return res.status(401).json({ error: 'User not authenticated' });
+    return res.status(200).json({ message: 'Cart managed locally' });
   }
 
   await Cart.findOneAndUpdate(
