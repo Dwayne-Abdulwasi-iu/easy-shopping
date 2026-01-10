@@ -112,14 +112,14 @@ export const optionalAuth = async (
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret') as any;
     
-    // For optional auth, just use the decoded token data without DB lookup
-    // This is safe because the token is already verified by JWT
+    // For optional auth, use decoded token data - matches JWT payload from auth.ts
+    // JWT contains: userId, email, role (no country - that comes from DB in authenticateToken)
     if (decoded.userId) {
       req.user = {
         id: decoded.userId,
         email: decoded.email || '',
         role: decoded.role || 'user',
-        country: decoded.country || ''
+        country: '' // Country not stored in JWT, but not needed for cart/wishlist
       };
     }
   } catch (error) {

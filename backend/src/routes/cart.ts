@@ -25,16 +25,18 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
     await cart.save();
   }
 
-  const cartItems = cart.items.map(item => {
-    const product = item.product as any;
-    return {
-      productId: product._id.toString(),
-      name: product.name,
-      price: product.price,
-      image: product.image,
-      quantity: item.quantity
-    };
-  });
+  const cartItems = cart.items
+    .filter(item => item.product) // Filter out items with deleted products
+    .map(item => {
+      const product = item.product as any;
+      return {
+        productId: product._id.toString(),
+        name: product.name || 'Unknown Product',
+        price: product.price || 0,
+        image: product.image || '',
+        quantity: item.quantity
+      };
+    });
 
   res.json({
     items: cartItems,
