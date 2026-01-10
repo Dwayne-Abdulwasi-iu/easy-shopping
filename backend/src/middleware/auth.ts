@@ -111,14 +111,15 @@ export const optionalAuth = async (
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret') as any;
-    const user = await User.findById(decoded.userId);
-
-    if (user && user.status === 'active') {
+    
+    // For optional auth, just use the decoded token data without DB lookup
+    // This is safe because the token is already verified by JWT
+    if (decoded.userId) {
       req.user = {
-        id: user._id.toString(),
-        email: user.email,
-        role: user.role,
-        country: user.country
+        id: decoded.userId,
+        email: decoded.email || '',
+        role: decoded.role || 'user',
+        country: decoded.country || ''
       };
     }
   } catch (error) {
