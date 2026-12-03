@@ -51,6 +51,7 @@ const PORT = 5000;
 const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:3000',
   'https://easy-shopping-5r5p.onrender.com',
+  'https://easy-shopping-o9o8.onrender.com',
   'http://localhost:3000',
   'http://localhost:3001'
 ];
