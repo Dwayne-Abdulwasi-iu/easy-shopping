@@ -111,11 +111,6 @@ export default function LoginPage() {
               </span>
             </div>
           </form>
-          <div className="demo-box">
-            <div className="demo-title">Demo Credentials</div>
-            <div>Admin: <span className="mono">admin@easyshopping.com</span> / <span className="mono">admin123</span></div>
-            <div>User: <span className="mono">user@example.com</span> / <span className="mono">user123</span></div>
-          </div>
         </div>
       </div>
     </div>

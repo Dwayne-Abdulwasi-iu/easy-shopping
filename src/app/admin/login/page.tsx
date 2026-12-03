@@ -101,12 +101,6 @@ export default function AdminLoginPage() {
             </div>
           </form>
 
-          <div className="admin-demo">
-            <div className="demo-title">Demo Admin Credentials:</div>
-            <div className="mono">admin@easyshopping.com</div>
-            <div className="mono">admin123</div>
-            <p className="small-muted demo-note">⚠️ Admin accounts can access from any location (including restricted regions)</p>
-          </div>
         </div>
       </div>
     </div>
