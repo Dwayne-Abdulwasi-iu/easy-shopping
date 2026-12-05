@@ -22,6 +22,7 @@ interface ProductForm {
   category: string;
   stockQuantity: string;
   isActive: boolean;
+  featured: boolean;
   marketplaceName: string;
   marketplaceUrl: string;
   imageUrls: string;
@@ -61,6 +62,7 @@ export default function AddProductPage() {
     category: "electronics",
     stockQuantity: "",
     isActive: true,
+    featured: false,
     marketplaceName: "aliexpress",
     marketplaceUrl: "",
     imageUrls: "",
@@ -131,7 +133,7 @@ export default function AddProductPage() {
       formData.append('originalPrice', form.originalPrice);
       formData.append('category', form.category);
       formData.append('stockQuantity', form.stockQuantity);
-      formData.append('featured', 'false');
+      formData.append('featured', String(form.featured));
       
       // Add URL fields
       if (form.imageUrls.trim()) {
@@ -386,6 +388,15 @@ export default function AddProductPage() {
                   onChange={handleFormChange}
                 />
                 <span>Active (visible on store)</span>
+              </label>
+              <label className="checkbox-option">
+                <input
+                  name="featured"
+                  type="checkbox"
+                  checked={form.featured}
+                  onChange={handleFormChange}
+                />
+                <span>Featured on homepage</span>
               </label>
             </div>
             <div className="form-actions">

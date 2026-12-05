@@ -32,6 +32,7 @@ export default function EditProductPage() {
     category: "electronics",
     stockQuantity: "",
     isActive: true,
+    featured: false,
     marketplaceName: "aliexpress",
   });
   const [imagePreview, setImagePreview] = useState("");
@@ -285,6 +286,15 @@ export default function EditProductPage() {
                   onChange={handleFormChange}
                 />
                 <span>Active (visible on store)</span>
+              </label>
+              <label className="checkbox-option">
+                <input
+                  name="featured"
+                  type="checkbox"
+                  checked={form.featured}
+                  onChange={handleFormChange}
+                />
+                <span>Featured on homepage</span>
               </label>
             </div>
             <div className="form-actions">

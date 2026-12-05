@@ -15,6 +15,7 @@ interface Product {
   category: string
   isActive: boolean
   inStock: boolean
+  featured?: boolean
   stockQuantity: number
   marketplaceLink?: string
   marketplaceName?: string
@@ -107,6 +108,7 @@ export default function AdminProductsPage() {
     setForm({
       isActive: true,
       inStock: true,
+      featured: false,
       stockQuantity: 10,
       category: 'electronics',
       marketplaceName: 'aliexpress'
@@ -471,6 +473,15 @@ export default function AdminProductsPage() {
                     onChange={handleFormChange} 
                   />
                   <span>Active (visible on store)</span>
+                </label>
+                <label className="checkbox-option">
+                  <input
+                    name="featured"
+                    type="checkbox"
+                    checked={form.featured === true}
+                    onChange={handleFormChange}
+                  />
+                  <span>Featured on homepage</span>
                 </label>
               </div>
 
