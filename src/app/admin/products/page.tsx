@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { ShoppingBag, Plus, Edit, Trash2, X, Home, Upload, Image, Tag, DollarSign, Package, Link as LinkIcon, Search, Filter } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useToast } from '@/contexts/ToastContext'
 
 interface Product {
   id: string
@@ -51,6 +52,7 @@ const MARKETPLACES = [
 ]
 
 export default function AdminProductsPage() {
+  const toast = useToast()
   const [products, setProducts] = useState<Product[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [showAddModal, setShowAddModal] = useState(false)
@@ -59,6 +61,7 @@ export default function AdminProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [form, setForm] = useState<Partial<Product>>({})
   const [modalLoading, setModalLoading] = useState(false)
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [filterCategory, setFilterCategory] = useState('all')
   const [imagePreview, setImagePreview] = useState('')
@@ -69,10 +72,18 @@ export default function AdminProductsPage() {
   }, [])
 
   useEffect(() => {
-    if (form.imageUrl) {
-      setImagePreview(form.imageUrl)
+    if (!selectedImageFile) {
+      setImagePreview(form.imageUrl || '')
     }
-  }, [form.imageUrl])
+  }, [form.imageUrl, selectedImageFile])
+
+  useEffect(() => {
+    if (!selectedImageFile) return
+
+    const previewUrl = URL.createObjectURL(selectedImageFile)
+    setImagePreview(previewUrl)
+    return () => URL.revokeObjectURL(previewUrl)
+  }, [selectedImageFile])
 
   async function fetchProducts() {
     setIsLoading(true)
@@ -92,6 +103,7 @@ export default function AdminProductsPage() {
   }
 
   function openAddModal() {
+    setSelectedImageFile(null)
     setForm({
       isActive: true,
       inStock: true,
@@ -104,6 +116,7 @@ export default function AdminProductsPage() {
   }
 
   function openEditModal(product: Product) {
+    setSelectedImageFile(null)
     setSelectedProduct(product)
     setForm({
       ...product,
@@ -125,6 +138,7 @@ export default function AdminProductsPage() {
     setSelectedProduct(null)
     if (resetForm) setForm({})
     setImagePreview('')
+    setSelectedImageFile(null)
     setModalLoading(false)
   }
 
@@ -147,20 +161,34 @@ export default function AdminProductsPage() {
         stockQuantity: parseInt(String(form.stockQuantity)) || 0,
         inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
       }
+      const formData = new FormData()
+      Object.entries(productData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && !(key === 'imageUrl' && selectedImageFile)) {
+          formData.append(key, String(value))
+        }
+      })
+      if (selectedImageFile) formData.append('images', selectedImageFile)
+
       const res = await fetch('/api/admin/products', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(productData)
+        body: formData
       })
-      if (res.ok) {
-        await fetchProducts()
-        closeModals({ resetForm: true })
+      if (!res.ok) {
+        const errorData = await res.json()
+        throw new Error(errorData.error || 'Failed to add product')
       }
-    } catch (e) {}
-    setModalLoading(false)
+      await fetchProducts()
+      closeModals({ resetForm: true })
+      toast.success('Product added successfully')
+    } catch (error) {
+      console.error('Error adding product:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to add product')
+    } finally {
+      setModalLoading(false)
+    }
   }
 
   async function handleEditProduct(e: React.FormEvent) {
@@ -175,17 +203,34 @@ export default function AdminProductsPage() {
         stockQuantity: parseInt(String(form.stockQuantity)) || 0,
         inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
       }
-      await fetch(`/api/admin/products/${selectedProduct.id}`, {
+      const formData = new FormData()
+      Object.entries(productData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && !(key === 'imageUrl' && selectedImageFile)) {
+          formData.append(key, String(value))
+        }
+      })
+      if (selectedImageFile) formData.append('images', selectedImageFile)
+
+      const res = await fetch(`/api/admin/products/${selectedProduct.id}`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(productData)
+        body: formData
       })
-      // Do not close modal or refresh products here
-    } catch (e) {}
-    setModalLoading(false)
+      if (!res.ok) {
+        const errorData = await res.json()
+        throw new Error(errorData.error || 'Failed to update product')
+      }
+      await fetchProducts()
+      closeModals()
+      toast.success('Product updated successfully')
+    } catch (error) {
+      console.error('Error updating product:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to update product')
+    } finally {
+      setModalLoading(false)
+    }
   }
 
   async function handleDeleteProduct() {
@@ -214,6 +259,18 @@ export default function AdminProductsPage() {
         [name]: type === 'checkbox' ? checked : value
       }
     })
+    if (name === 'imageUrl') setSelectedImageFile(null)
+  }
+
+  function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (file && !file.type.startsWith('image/')) {
+      toast.error('Please select an image file')
+      e.target.value = ''
+      return
+    }
+    if (file) setSelectedImageFile(file)
+    e.target.value = ''
   }
 
   const filteredProducts = products.filter(product => {
@@ -259,15 +316,28 @@ export default function AdminProductsPage() {
                   )}
                 </div>
                 <div className="form-group">
-                  <label><Upload size={14} /> Image URL</label>
+                  <input
+                    id="product-image-file"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageFileChange}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="product-image-file" className="upload-label">
+                    <Upload size={20} />
+                    <span>Choose an image from your device</span>
+                    <small>JPG, PNG, GIF or WebP</small>
+                  </label>
+                  {selectedImageFile && <span className="form-hint">{selectedImageFile.name}</span>}
+                  <label><LinkIcon size={14} /> Or use an image URL</label>
                   <input 
                     name="imageUrl" 
                     placeholder="https://example.com/product-image.jpg" 
                     value={form.imageUrl || ''} 
                     onChange={handleFormChange} 
-                    required 
+                    required={!selectedImageFile}
                   />
-                  <span className="form-hint">Paste a direct link to the product image</span>
+                  <span className="form-hint">Paste a direct link, or choose an image file above</span>
                 </div>
               </div>
 

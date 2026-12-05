@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Upload, Image, Link as LinkIcon, Tag, DollarSign } from "lucide-react";
 import { API_URL } from "@/config/api";
+import { useToast } from "@/contexts/ToastContext";
 
 const CATEGORIES = [
   { value: "electronics", label: "Electronics", icon: "📱" },
@@ -20,6 +21,7 @@ const CATEGORIES = [
 export default function EditProductPage() {
   const router = useRouter();
   const params = useParams();
+  const toast = useToast();
   const [form, setForm] = useState({
     imageUrl: "",
     marketplaceUrl: "",
@@ -33,7 +35,16 @@ export default function EditProductPage() {
     marketplaceName: "aliexpress",
   });
   const [imagePreview, setImagePreview] = useState("");
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
+
+  useEffect(() => {
+    if (!selectedImageFile) return;
+
+    const previewUrl = URL.createObjectURL(selectedImageFile);
+    setImagePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [selectedImageFile]);
 
   useEffect(() => {
     async function fetchProduct() {
@@ -61,7 +72,18 @@ export default function EditProductPage() {
       ...prev,
       [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
     }));
-    if (name === "imageUrl") setImagePreview(value);
+    if (name === "imageUrl") setSelectedImageFile(null);
+  }
+
+  function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file && !file.type.startsWith("image/")) {
+      toast.error("Please select an image file");
+      e.target.value = "";
+      return;
+    }
+    if (file) setSelectedImageFile(file);
+    e.target.value = "";
   }
 
   async function handleEditProduct(e: React.FormEvent) {
@@ -76,19 +98,34 @@ export default function EditProductPage() {
         stockQuantity: parseInt(String(form.stockQuantity)) || 0,
         inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
       };
+      const formData = new FormData();
+      Object.entries(productData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && !(key === "imageUrl" && selectedImageFile)) {
+          formData.append(key, String(value));
+        }
+      });
+      if (selectedImageFile) formData.append("images", selectedImageFile);
+
       const res = await fetch(`${API_URL}/api/admin/products/${params.id}`, {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify(productData),
+        body: formData,
       });
       if (res.ok) {
+        toast.success("Product updated successfully");
         router.push("/admin/products");
+      } else {
+        const errorData = await res.json();
+        toast.error(errorData.error || "Failed to update product");
       }
-    } catch (e) {}
-    setModalLoading(false);
+    } catch (error) {
+      console.error("Error updating product:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to update product");
+    } finally {
+      setModalLoading(false);
+    }
   }
 
   return (
@@ -112,15 +149,28 @@ export default function EditProductPage() {
                 )}
               </div>
               <div className="form-group">
-                <label><Upload size={14} /> Image URL</label>
+                <input
+                  id="product-image-file"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageFileChange}
+                  style={{ display: "none" }}
+                />
+                <label htmlFor="product-image-file" className="upload-label">
+                  <Upload size={20} />
+                  <span>Choose an image from your device</span>
+                  <small>JPG, PNG, GIF or WebP</small>
+                </label>
+                {selectedImageFile && <span className="form-hint">{selectedImageFile.name}</span>}
+                <label><LinkIcon size={14} /> Or use an image URL</label>
                 <input
                   name="imageUrl"
                   placeholder="https://example.com/product-image.jpg"
                   value={form.imageUrl}
                   onChange={handleFormChange}
-                  required
+                  required={!selectedImageFile}
                 />
-                <span className="form-hint">Paste a direct link to the product image</span>
+                <span className="form-hint">Paste a direct link, or choose an image file above</span>
               </div>
             </div>
             <div className="marketplace-section">

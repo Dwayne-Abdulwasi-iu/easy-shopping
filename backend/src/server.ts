@@ -37,6 +37,7 @@ import categoryRoutes from './routes/categories';
 
 // Import middleware
 import { errorHandler } from './middleware/errorHandler';
+import { getProductImageBucket } from './middleware/upload';
 import { authenticateToken } from './middleware/auth';
 import { verifyEmailConnection } from './utils/email';
 
@@ -81,7 +82,35 @@ app.use('/api/', rateLimit);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Serve uploaded files statically
+// Serve product images from MongoDB GridFS, then fall through to legacy disk uploads.
+app.get('/uploads/products/:filename', async (req, res, next) => {
+  try {
+    const bucket = getProductImageBucket();
+    const files = await bucket.find({ filename: req.params.filename })
+      .sort({ uploadDate: -1 })
+      .limit(1)
+      .toArray();
+
+    if (files.length === 0) {
+      next();
+      return;
+    }
+
+    const file = files[0];
+    const contentType = file.metadata?.contentType;
+    res.setHeader('Content-Type', typeof contentType === 'string' ? contentType : 'application/octet-stream');
+    res.setHeader('Content-Length', file.length);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+    const downloadStream = bucket.openDownloadStream(file._id);
+    downloadStream.on('error', next);
+    downloadStream.pipe(res);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Serve legacy product uploads, videos, and profile images from disk.
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Health check endpoint

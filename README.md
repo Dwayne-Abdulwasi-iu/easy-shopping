@@ -9,6 +9,7 @@ A comprehensive e-commerce platform for African countries with multiple payment 
 - 🛒 Marketplace integration (Temu/AliExpress links)
 - 📧 Email verification system
 - 🔐 JWT authentication
+- 🖼️ Product image uploads persisted in MongoDB GridFS
 
 ## Quick Start
 1. Install dependencies: npm install
@@ -25,3 +26,5 @@ A comprehensive e-commerce platform for African countries with multiple payment 
 - /api/payments/* - Payment gateways
 
 Built with Next.js, Express, TypeScript, and Tailwind CSS.
+
+Uploaded product image files are stored in MongoDB GridFS (`productImages.files` and `productImages.chunks`); product records continue to store their image paths. Images previously uploaded to the backend filesystem are not migrated automatically.
