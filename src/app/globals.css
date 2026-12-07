@@ -12,6 +12,7 @@
 .product-form input[name="productName"],
 .product-form textarea[name="description"],
 .product-form select[name="category"],
+.product-form select[name="subcategory"],
 .product-form .btn.btn-outline {
   color: #000 !important;
 }
@@ -20,7 +21,8 @@
 .product-form input[name="stockQuantity"],
 .product-form input[name="productName"],
 .product-form textarea[name="description"],
-.product-form select[name="category"] {
+.product-form select[name="category"],
+.product-form select[name="subcategory"] {
   background: #fff !important;
   border-color: #d1d5db;
 }
@@ -13765,10 +13767,101 @@ table.desktop-only {
   aspect-ratio: 1;
 }
 
-.product-main-image img {
+.product-main-image img,
+.product-main-image video {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.product-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  cursor: pointer;
+}
+
+.product-gallery-arrow.previous { left: 12px; }
+.product-gallery-arrow.next { right: 12px; }
+
+.product-gallery-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.product-media-thumbnails {
+  display: flex;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.product-media-thumbnail {
+  flex: 0 0 68px;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.product-media-thumbnail.active {
+  border-color: #667eea;
+}
+
+.product-media-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-size-section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.product-size-section label {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.product-size-section select {
+  max-width: 280px;
+  min-height: 42px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.product-size-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 0.5rem;
+}
+
+.product-size-options .checkbox-option {
+  margin: 0;
 }
 
 .product-main-image .product-sale-badge {
@@ -14212,6 +14305,12 @@ table.desktop-only {
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.8);
 }
 
+.image-modal-content video {
+  max-width: 100%;
+  max-height: 85vh;
+  border-radius: 12px;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.8);
+}
 .image-modal-close {
   position: absolute;
   top: 1rem;

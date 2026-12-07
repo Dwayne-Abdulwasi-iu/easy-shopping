@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { 
   ShoppingBag, ArrowLeft, ShoppingCart, Star, Minus, Plus, 
   Heart, Share2, Truck, Shield, RefreshCw, Check, Loader2,
-  ChevronRight, Package
+  ChevronRight, ChevronLeft, Package, Video
 } from 'lucide-react'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
@@ -14,6 +14,7 @@ import { useWishlist } from '@/contexts/WishlistContext'
 import { useToast } from '@/contexts/ToastContext'
 import MobileNav from '@/components/MobileNav'
 import { API_URL } from '@/config/api'
+import { getProductCategoryLabel, getProductSubcategoryLabel } from '@/config/productCategories'
 
 interface Product {
   id: string
@@ -23,7 +24,11 @@ interface Product {
   originalPrice?: number
   imageUrl: string
   image: string
+  images?: string[]
+  videos?: string[]
   category: string
+  subcategory?: string
+  availableSizes?: string[]
   isActive: boolean
   inStock: boolean
   stockQuantity: number
@@ -55,6 +60,7 @@ export default function ProductDetailPage() {
   const [isAddingToCart, setIsAddingToCart] = useState(false)
   const [addedToCart, setAddedToCart] = useState(false)
   const [selectedImage, setSelectedImage] = useState(0)
+  const [selectedSize, setSelectedSize] = useState('')
   const [currencyInfo, setCurrencyInfo] = useState<CurrencyInfo>({ userCurrency: 'USD', rate: 1, symbol: '$' })
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([])
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false)
@@ -75,6 +81,8 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     if (params.id) {
+      setSelectedImage(0)
+      setSelectedSize('')
       loadProduct(params.id as string)
       fetchCurrencyInfo()
     }
@@ -155,14 +163,14 @@ export default function ProductDetailPage() {
     setIsAddingToCart(true)
     
     // Add to cart
-    for (let i = 0; i < quantity; i++) {
-      addItem({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.imageUrl || product.image
-      })
-    }
+    await addItem({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.imageUrl || product.image,
+      quantity,
+      ...(selectedSize ? { size: selectedSize } : {}),
+    })
     
     setIsAddingToCart(false)
     setAddedToCart(true)
@@ -333,6 +341,17 @@ export default function ProductDetailPage() {
 
   const stockCount = product.stockQuantity || product.stock || 0
   const isInStock = product.inStock && stockCount > 0
+  const isClothing = product.category.toLowerCase() === 'clothing'
+  const availableSizes = product.availableSizes || []
+  const requiresSize = isClothing && availableSizes.length > 0
+  const imageSources = Array.from(new Set(
+    [product.imageUrl, product.image, ...(product.images || [])].filter(Boolean)
+  ))
+  const mediaItems = [
+    ...imageSources.map(src => ({ src, type: 'image' as const })),
+    ...(product.videos || []).map(src => ({ src, type: 'video' as const })),
+  ]
+  const currentMedia = mediaItems[selectedImage] || mediaItems[0]
   const hasUserReviewed = user && reviews.some(r => r.user === user.id || r.user === (user as any)._id);
 
   return (
@@ -419,22 +438,74 @@ export default function ProductDetailPage() {
           <div className="product-detail-grid">
             {/* Product Image */}
             <div className="product-gallery">
-              <div className="product-main-image" onClick={() => setShowImageModal(true)} style={{ cursor: 'pointer' }}>
-                <img 
-                  src={product.imageUrl || product.image} 
-                  alt={product.name}
-                />
-                {product.originalPrice && (
+              <div
+                className="product-main-image"
+                onClick={() => currentMedia?.type === 'image' && setShowImageModal(true)}
+                style={{ cursor: currentMedia?.type === 'image' ? 'zoom-in' : 'default' }}
+              >
+                {currentMedia?.type === 'video' ? (
+                  <video src={currentMedia.src} controls playsInline />
+                ) : (
+                  <img src={currentMedia?.src || product.imageUrl || product.image} alt={product.name} />
+                )}
+                {product.originalPrice && product.originalPrice > product.price && (
                   <div className="product-sale-badge">
                     {Math.round((1 - product.price / product.originalPrice) * 100)}% OFF
                   </div>
                 )}
+                {mediaItems.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="product-gallery-arrow previous"
+                      aria-label="Previous product media"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setSelectedImage(index => (index - 1 + mediaItems.length) % mediaItems.length)
+                      }}
+                    >
+                      <ChevronLeft size={24} />
+                    </button>
+                    <button
+                      type="button"
+                      className="product-gallery-arrow next"
+                      aria-label="Next product media"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setSelectedImage(index => (index + 1) % mediaItems.length)
+                      }}
+                    >
+                      <ChevronRight size={24} />
+                    </button>
+                    <span className="product-gallery-count">{selectedImage + 1} / {mediaItems.length}</span>
+                  </>
+                )}
               </div>
+              {mediaItems.length > 1 && (
+                <div className="product-media-thumbnails" aria-label="Product photos and videos">
+                  {mediaItems.map((media, index) => (
+                    <button
+                      type="button"
+                      key={`${media.type}-${media.src}-${index}`}
+                      className={`product-media-thumbnail ${selectedImage === index ? 'active' : ''}`}
+                      onClick={() => setSelectedImage(index)}
+                      aria-label={`${media.type === 'video' ? 'Video' : 'Image'} ${index + 1}`}
+                    >
+                      {media.type === 'video'
+                        ? <Video size={24} />
+                        : <img src={media.src} alt={`${product.name} ${index + 1}`} />}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Product Info */}
             <div className="product-info-section">
-              <div className="product-category-badge">{product.category}</div>
+              <div className="product-category-badge">
+                {getProductCategoryLabel(product.category)}
+                {product.subcategory ? ` · ${getProductSubcategoryLabel(product.category, product.subcategory)}` : ''}
+              </div>
               <h1 className="product-title">{product.name}</h1>
               
               {/* Rating */}
@@ -456,7 +527,7 @@ export default function ProductDetailPage() {
               {/* Price */}
               <div className="product-price-section">
                 <span className="current-price">{formatLocalPrice(product.price)}</span>
-                {product.originalPrice && (
+                {product.originalPrice && product.originalPrice > product.price && (
                   <>
                     <span className="original-price">{formatLocalPrice(product.originalPrice)}</span>
                     <span className="discount-badge">
@@ -494,6 +565,21 @@ export default function ProductDetailPage() {
                 )}
               </div>
 
+              {isClothing && availableSizes.length > 0 && (
+                <div className="product-size-section">
+                  <label htmlFor="product-size">Available sizes</label>
+                  <select
+                    id="product-size"
+                    value={selectedSize}
+                    onChange={event => setSelectedSize(event.target.value)}
+                    required
+                  >
+                    <option value="">Choose a size</option>
+                    {availableSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                  </select>
+                </div>
+              )}
+
               {/* Quantity Selector */}
               {isInStock && (
                 <div className="quantity-section">
@@ -525,7 +611,7 @@ export default function ProductDetailPage() {
                 <button 
                   className={`btn btn-primary btn-lg btn-add-cart ${addedToCart ? 'added' : ''}`}
                   onClick={handleAddToCart}
-                  disabled={!isInStock || isAddingToCart}
+                  disabled={!isInStock || isAddingToCart || (requiresSize && !selectedSize)}
                 >
                   {isAddingToCart ? (
                     <><Loader2 size={20} className="spin" /> Adding...</>
@@ -703,10 +789,9 @@ export default function ProductDetailPage() {
             ×
           </button>
           <div className="image-modal-content" onClick={(e) => e.stopPropagation()}>
-            <img 
-              src={product.imageUrl || product.image} 
-              alt={product.name}
-            />
+            {currentMedia?.type === 'video'
+              ? <video src={currentMedia.src} controls autoPlay playsInline />
+              : <img src={currentMedia?.src || product.imageUrl || product.image} alt={product.name} />}
           </div>
         </div>
       )}

@@ -10,6 +10,8 @@ export interface IProduct extends Document {
   images: string[]; // Array of image URLs/paths
   videos: string[]; // Array of video URLs/paths
   category: string;
+  subcategory?: string;
+  availableSizes: string[];
   stock: number;
   rating: number;
   reviews: number;
@@ -70,8 +72,19 @@ const productSchema = new Schema<IProduct>({
       'Books', 'books',
       'Toys', 'toys',
       'Automotive', 'automotive',
+      'home',
+      'gift-cards', 'Gift Cards', 'gift cards',
       'Other', 'other'
     ]
+  },
+  subcategory: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  availableSizes: {
+    type: [String],
+    default: []
   },
   stock: {
     type: Number,

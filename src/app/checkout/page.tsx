@@ -199,7 +199,7 @@ function CheckoutContent() {
         ...(token ? { Authorization: `Bearer ${token}` } : {})
       },
       body: JSON.stringify({
-        items: items.map(i => ({ productId: i.id, quantity: i.quantity })),
+        items: items.map(i => ({ productId: i.id, quantity: i.quantity, size: i.size })),
         paymentMethod,
         shippingAddress: addressToUse,
         currency: 'USD',
@@ -451,14 +451,15 @@ function CheckoutContent() {
               <>
                 <div className="cart-items">
                   {items.map(item => (
-                    <div key={item.id} className="cart-item">
+                    <div key={`${item.id}-${item.size || 'default'}`} className="cart-item">
                       <img src={item.image} alt={item.name} />
                       <div className="item-details">
                         <h4>{item.name}</h4>
+                        {item.size && <div className="cart-item-size">Size: {item.size}</div>}
                         <div className="quantity-controls">
                           <button 
                             className="qty-btn"
-                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                            onClick={() => updateQuantity(item.id, item.quantity - 1, item.size)}
                             disabled={item.quantity <= 1}
                           >
                             −
@@ -466,7 +467,7 @@ function CheckoutContent() {
                           <span className="qty-display">{item.quantity}</span>
                           <button 
                             className="qty-btn"
-                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                            onClick={() => updateQuantity(item.id, item.quantity + 1, item.size)}
                           >
                             +
                           </button>
@@ -476,7 +477,7 @@ function CheckoutContent() {
                         <div className="item-price">{formatLocalPrice(item.price * item.quantity)}</div>
                         <button 
                           className="remove-btn"
-                          onClick={() => removeItem(item.id)}
+                          onClick={() => removeItem(item.id, item.size)}
                           title="Remove from cart"
                         >
                           Remove
@@ -744,7 +745,7 @@ function CheckoutContent() {
               <div className="summary-items">
                 {items.map(item => (
                   <div key={item.id} className="summary-item">
-                    <span>{item.name} × {item.quantity}</span>
+                    <span>{item.name}{item.size ? ` (Size: ${item.size})` : ''} × {item.quantity}</span>
                     <span>{formatLocalPrice(item.price * item.quantity)}</span>
                   </div>
                 ))}

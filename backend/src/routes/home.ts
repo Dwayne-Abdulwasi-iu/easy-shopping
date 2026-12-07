@@ -53,7 +53,8 @@ router.get('/trending', asyncHandler(async (req: any, res: any) => {
 // Get deals/discounted products (refreshed weekly with newest deals first)
 router.get('/deals', asyncHandler(async (req: any, res: any) => {
   const products = await Product.find({
-    originalPrice: { $exists: true, $gt: 0 }
+    originalPrice: { $exists: true, $gt: 0 },
+    $expr: { $gt: ['$originalPrice', '$price'] }
   })
     .sort({ createdAt: -1 })  // Newest deals first
     .limit(8);

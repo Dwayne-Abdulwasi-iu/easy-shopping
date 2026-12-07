@@ -14,6 +14,7 @@ import { useCart } from '../contexts/CartContext'
 import { useWishlist } from '../contexts/WishlistContext'
 import MobileNav from '../components/MobileNav'
 import { API_URL } from '@/config/api'
+import { getProductCategoryLabel } from '@/config/productCategories'
 
 // Get appropriate icon for each category
 const getCategoryIcon = (categoryName: string) => {
@@ -92,7 +93,13 @@ export default function HomePage() {
       setTrendingProducts(trending.slice(0, 6))
       setDealsProducts(deals.slice(0, 4))
       setNewArrivals(arrivals.slice(0, 6))
-      setCategories(cats.slice(0, 6))
+      const giftCardsCategory = cats.find((category: Category) =>
+        ['gift-cards', 'gift cards'].includes(category.name.toLowerCase())
+      )
+      setCategories([
+        ...cats.filter((category: Category) => category !== giftCardsCategory).slice(0, 6),
+        { ...(giftCardsCategory || { count: 0 }), name: 'gift-cards' }
+      ])
       if (siteStats) setStats(siteStats)
     } catch (error) {
       console.error('Failed to fetch home data:', error)
@@ -303,7 +310,7 @@ export default function HomePage() {
                   <div className="category-icon">
                     <CategoryIcon size={32} />
                   </div>
-                  <h3>{cat.name}</h3>
+                  <h3>{getProductCategoryLabel(cat.name)}</h3>
                   <p>{cat.count} products</p>
                 </Link>
               )
@@ -336,7 +343,12 @@ export default function HomePage() {
                     <span className="product-category">{product.category}</span>
                     <h3 className="product-name">{product.name}</h3>
                     <div className="product-price-row">
-                      <span className="product-price">${product.price?.toFixed(2)}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="product-price">${product.price?.toFixed(2)}</span>
+                        {product.originalPrice && product.originalPrice > product.price && (
+                          <span className="line-through text-gray-400 text-sm">${product.originalPrice.toFixed(2)}</span>
+                        )}
+                      </div>
                       <div className="product-rating">
                         <Star size={14} fill="#fbbf24" stroke="#fbbf24" />
                         <span>{product.rating?.toFixed(1) || '5.0'}</span>
@@ -379,7 +391,12 @@ export default function HomePage() {
                     <h4>{product.name}</h4>
                     <p className="text-gray-500">{product.category}</p>
                     <div className="flex items-center justify-between mt-2">
-                      <span className="font-bold text-lg">${product.price?.toFixed(2)}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-lg">${product.price?.toFixed(2)}</span>
+                        {product.originalPrice && product.originalPrice > product.price && (
+                          <span className="line-through text-gray-400 text-sm">${product.originalPrice.toFixed(2)}</span>
+                        )}
+                      </div>
                       <div className="flex items-center gap-1">
                         <TrendingUp size={16} className="text-green-500" />
                         <span className="text-sm text-gray-600">{product.views || 0} views</span>
@@ -420,7 +437,7 @@ export default function HomePage() {
                   <div className="product-image-wrap">
                     <img src={product.image || 'https://via.placeholder.com/300'} alt={product.name} />
                     <div className="product-badge deal-badge">
-                      {product.originalPrice && product.price ? 
+                      {product.originalPrice && product.originalPrice > product.price ?
                         `-${Math.round((1 - product.price / product.originalPrice) * 100)}%` : 
                         'Sale'}
                     </div>
@@ -431,7 +448,7 @@ export default function HomePage() {
                     <div className="product-price-row">
                       <div className="flex items-center gap-2">
                         <span className="product-price">${product.price?.toFixed(2)}</span>
-                        {product.originalPrice && (
+                        {product.originalPrice && product.originalPrice > product.price && (
                           <span className="line-through text-gray-400 text-sm">${product.originalPrice.toFixed(2)}</span>
                         )}
                       </div>
@@ -477,7 +494,12 @@ export default function HomePage() {
                     <h4>{product.name}</h4>
                     <p className="text-gray-500">{product.category}</p>
                     <div className="flex items-center justify-between mt-2">
-                      <span className="font-bold text-lg">${product.price?.toFixed(2)}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-lg">${product.price?.toFixed(2)}</span>
+                        {product.originalPrice && product.originalPrice > product.price && (
+                          <span className="line-through text-gray-400 text-sm">${product.originalPrice.toFixed(2)}</span>
+                        )}
+                      </div>
                       <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">New</span>
                     </div>
                   </div>

@@ -5,6 +5,23 @@ import { uploadProductMedia } from '../middleware/upload';
 
 const router = express.Router();
 
+const parseStringList = (value: unknown): string[] => {
+  if (Array.isArray(value)) {
+    return value.map(item => String(item).trim()).filter(Boolean);
+  }
+  if (typeof value !== 'string' || !value.trim()) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) {
+      return parsed.map(item => String(item).trim()).filter(Boolean);
+    }
+  } catch {
+    // URL and form fields may be entered one per line or comma-separated.
+  }
+  return value.split(/[\n,]+/).map(item => item.trim()).filter(Boolean);
+};
+
 // GET /api/admin/products/:id - return a single product
 router.get('/:id', async (req, res) => {
   try {
@@ -23,11 +40,14 @@ router.get('/:id', async (req, res) => {
         name: product.name,
         description: product.description,
         price: product.price,
+        originalPrice: product.originalPrice,
         image: product.image,
         imageUrl: product.image,
         images: product.images || [],
         videos: product.videos || [],
         category: product.category,
+        subcategory: product.subcategory || '',
+        availableSizes: product.availableSizes || [],
         stock: product.stock,
         stockQuantity: product.stock,
         inStock: product.stock > 0,
@@ -77,11 +97,14 @@ router.get('/', async (req, res) => {
         name: p.name,
         description: p.description,
         price: p.price,
+        originalPrice: p.originalPrice,
         image: p.image,
         imageUrl: p.image,
         images: p.images || [],
         videos: p.videos || [],
         category: p.category,
+        subcategory: p.subcategory || '',
+        availableSizes: p.availableSizes || [],
         stock: p.stock,
         stockQuantity: p.stock,
         inStock: p.stock > 0,
@@ -105,10 +128,21 @@ router.post('/', uploadProductMedia, async (req, res) => {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { name, description, price, category, stock, stockQuantity, image, imageUrl, featured } = req.body;
+    const {
+      name, description, price, originalPrice, category, subcategory,
+      availableSizes, imageUrls, videoUrls, stock, stockQuantity, image, imageUrl, featured
+    } = req.body;
 
     if (!name || !price) {
       return res.status(400).json({ error: 'Name and price are required' });
+    }
+    if (originalPrice && Number(originalPrice) <= Number(price)) {
+      return res.status(400).json({ error: 'Original price must be greater than selling price' });
+    }
+
+    const sizes = category?.toLowerCase() === 'clothing' ? parseStringList(availableSizes) : [];
+    if (category?.toLowerCase() === 'clothing' && sizes.length === 0) {
+      return res.status(400).json({ error: 'Select at least one available clothing size' });
     }
 
     // Handle uploaded files
@@ -117,8 +151,14 @@ router.post('/', uploadProductMedia, async (req, res) => {
     const videoFiles = files?.videos || [];
 
     // Create arrays of file paths
-    const imagePaths = imageFiles.map(file => `/uploads/products/${file.filename}`);
-    const videoPaths = videoFiles.map(file => `/uploads/products/${file.filename}`);
+    const imagePaths = [
+      ...imageFiles.map(file => `/uploads/products/${file.filename}`),
+      ...parseStringList(imageUrls)
+    ];
+    const videoPaths = [
+      ...videoFiles.map(file => `/uploads/products/${file.filename}`),
+      ...parseStringList(videoUrls)
+    ];
 
     // Use first uploaded image as main image, fallback to provided URL or placeholder
     let mainImage = image || imageUrl || 'https://via.placeholder.com/400';
@@ -130,14 +170,17 @@ router.post('/', uploadProductMedia, async (req, res) => {
       name,
       description: description || '',
       price: parseFloat(price),
+      originalPrice: originalPrice ? parseFloat(originalPrice) : undefined,
       category: category || 'Other',
+      subcategory: subcategory || '',
+      availableSizes: sizes,
       stock: parseInt(stock || stockQuantity) || 0,
       image: mainImage,
       images: imagePaths,
       videos: videoPaths,
       rating: 0,
       reviews: 0,
-      featured: featured || false
+      featured: featured === true || featured === 'true'
     });
 
     await newProduct.save();
@@ -149,10 +192,13 @@ router.post('/', uploadProductMedia, async (req, res) => {
         name: newProduct.name,
         description: newProduct.description,
         price: newProduct.price,
+        originalPrice: newProduct.originalPrice,
         image: newProduct.image,
         images: newProduct.images,
         videos: newProduct.videos,
         category: newProduct.category,
+        subcategory: newProduct.subcategory,
+        availableSizes: newProduct.availableSizes,
         stock: newProduct.stock,
         featured: newProduct.featured
       }
@@ -172,7 +218,10 @@ router.put('/:id', uploadProductMedia, async (req, res) => {
     }
 
     const { id } = req.params;
-    const { name, description, price, category, stock, stockQuantity, image, imageUrl, featured } = req.body;
+    const {
+      name, description, price, originalPrice, category, subcategory,
+      availableSizes, imageUrls, videoUrls, stock, stockQuantity, image, imageUrl, featured
+    } = req.body;
 
     const product = await Product.findById(id);
 
@@ -190,15 +239,33 @@ router.put('/:id', uploadProductMedia, async (req, res) => {
     if (description !== undefined) product.description = description;
     if (price !== undefined) product.price = parseFloat(price);
     if (category) product.category = category;
+    if (subcategory !== undefined) product.subcategory = subcategory;
+    if (availableSizes !== undefined || category?.toLowerCase() === 'clothing') {
+      product.availableSizes = category?.toLowerCase() === 'clothing'
+        ? parseStringList(availableSizes)
+        : [];
+    }
+    if (category?.toLowerCase() === 'clothing' && product.availableSizes.length === 0) {
+      return res.status(400).json({ error: 'Select at least one available clothing size' });
+    }
     if (stock !== undefined) product.stock = parseInt(stock);
     if (stockQuantity !== undefined) product.stock = parseInt(stockQuantity);
     if (image) product.image = image;
     if (imageUrl) product.image = imageUrl;
-    if (featured !== undefined) product.featured = featured;
+    if (featured !== undefined) product.featured = featured === true || featured === 'true';
+    if (originalPrice !== undefined) {
+      if (originalPrice && Number(originalPrice) <= product.price) {
+        return res.status(400).json({ error: 'Original price must be greater than selling price' });
+      }
+      product.originalPrice = originalPrice ? parseFloat(originalPrice) : undefined;
+    }
 
     // Update images and videos if new files uploaded
-    if (imageFiles.length > 0) {
-      const newImagePaths = imageFiles.map(file => `/uploads/products/${file.filename}`);
+    const newImagePaths = [
+      ...imageFiles.map(file => `/uploads/products/${file.filename}`),
+      ...parseStringList(imageUrls)
+    ];
+    if (newImagePaths.length > 0) {
       product.images = [...(product.images || []), ...newImagePaths];
       
       // Update main image if new images uploaded and no specific image provided
@@ -207,8 +274,11 @@ router.put('/:id', uploadProductMedia, async (req, res) => {
       }
     }
 
-    if (videoFiles.length > 0) {
-      const newVideoPaths = videoFiles.map(file => `/uploads/products/${file.filename}`);
+    const newVideoPaths = [
+      ...videoFiles.map(file => `/uploads/products/${file.filename}`),
+      ...parseStringList(videoUrls)
+    ];
+    if (newVideoPaths.length > 0) {
       product.videos = [...(product.videos || []), ...newVideoPaths];
     }
 
@@ -221,10 +291,13 @@ router.put('/:id', uploadProductMedia, async (req, res) => {
         name: product.name,
         description: product.description,
         price: product.price,
+        originalPrice: product.originalPrice,
         image: product.image,
         images: product.images,
         videos: product.videos,
         category: product.category,
+        subcategory: product.subcategory,
+        availableSizes: product.availableSizes,
         stock: product.stock,
         featured: product.featured
       }

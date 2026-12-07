@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ShoppingBag, Plus, Edit, Trash2, X, Home, Upload, Image, Tag, DollarSign, Package, Link as LinkIcon, Search, Filter } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useToast } from '@/contexts/ToastContext'
+import { CLOTHING_SIZES, getProductCategoryLabel, getProductCategoryValue, getProductSubcategoryLabel, PRODUCT_CATEGORIES } from '@/config/productCategories'
 
 interface Product {
   id: string
@@ -13,6 +14,8 @@ interface Product {
   originalPrice?: number
   imageUrl: string
   category: string
+  subcategory?: string
+  availableSizes?: string[]
   isActive: boolean
   inStock: boolean
   featured?: boolean
@@ -20,28 +23,6 @@ interface Product {
   marketplaceLink?: string
   marketplaceName?: string
 }
-
-const CATEGORIES = [
-  { value: 'electronics', label: 'Electronics', icon: '📱' },
-  { value: 'phones', label: 'Phones & Tablets', icon: '📲' },
-  { value: 'laptops', label: 'Laptops & Computers', icon: '💻' },
-  { value: 'accessories', label: 'Accessories', icon: '🎧' },
-  { value: 'fashion', label: 'Fashion & Clothing', icon: '👕' },
-  { value: 'shoes', label: 'Shoes & Footwear', icon: '👟' },
-  { value: 'bags', label: 'Bags & Luggage', icon: '👜' },
-  { value: 'watches', label: 'Watches & Jewelry', icon: '⌚' },
-  { value: 'beauty', label: 'Beauty & Health', icon: '💄' },
-  { value: 'home', label: 'Home & Garden', icon: '🏠' },
-  { value: 'kitchen', label: 'Kitchen & Dining', icon: '🍳' },
-  { value: 'toys', label: 'Toys & Games', icon: '🎮' },
-  { value: 'sports', label: 'Sports & Outdoors', icon: '⚽' },
-  { value: 'automotive', label: 'Automotive', icon: '🚗' },
-  { value: 'tools', label: 'Tools & Hardware', icon: '🔧' },
-  { value: 'office', label: 'Office Supplies', icon: '📎' },
-  { value: 'pet', label: 'Pet Supplies', icon: '🐕' },
-  { value: 'baby', label: 'Baby & Kids', icon: '👶' },
-  { value: 'other', label: 'Other', icon: '📦' },
-]
 
 const MARKETPLACES = [
   { value: 'aliexpress', label: 'AliExpress', color: '#e62e04' },
@@ -111,6 +92,8 @@ export default function AdminProductsPage() {
       featured: false,
       stockQuantity: 10,
       category: 'electronics',
+      subcategory: '',
+      availableSizes: [],
       marketplaceName: 'aliexpress'
     })
     setImagePreview('')
@@ -123,6 +106,8 @@ export default function AdminProductsPage() {
     setForm({
       ...product,
       name: product.name || '',
+      category: getProductCategoryValue(product.category || 'electronics'),
+      availableSizes: product.availableSizes || [],
     })
     setImagePreview(product.imageUrl)
     setShowEditModal(true)
@@ -154,12 +139,20 @@ export default function AdminProductsPage() {
 
   async function handleAddProduct(e: React.FormEvent) {
     e.preventDefault()
+    if (form.category === 'clothing' && !form.availableSizes?.length) {
+      toast.error('Select at least one available clothing size')
+      return
+    }
+    if (form.originalPrice && Number(form.originalPrice) <= Number(form.price)) {
+      toast.error('Original price must be greater than the selling price')
+      return
+    }
     setModalLoading(true)
     try {
       const productData = {
         ...form,
         price: parseFloat(String(form.price)),
-        originalPrice: form.originalPrice ? parseFloat(String(form.originalPrice)) : undefined,
+        originalPrice: form.originalPrice ? parseFloat(String(form.originalPrice)) : '',
         stockQuantity: parseInt(String(form.stockQuantity)) || 0,
         inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
       }
@@ -196,12 +189,20 @@ export default function AdminProductsPage() {
   async function handleEditProduct(e: React.FormEvent) {
     e.preventDefault()
     if (!selectedProduct) return
+    if (form.category === 'clothing' && !form.availableSizes?.length) {
+      toast.error('Select at least one available clothing size')
+      return
+    }
+    if (form.originalPrice && Number(form.originalPrice) <= Number(form.price)) {
+      toast.error('Original price must be greater than the selling price')
+      return
+    }
     setModalLoading(true)
     try {
       const productData = {
         ...form,
         price: parseFloat(String(form.price)),
-        originalPrice: form.originalPrice ? parseFloat(String(form.originalPrice)) : undefined,
+        originalPrice: form.originalPrice ? parseFloat(String(form.originalPrice)) : '',
         stockQuantity: parseInt(String(form.stockQuantity)) || 0,
         inStock: (parseInt(String(form.stockQuantity)) || 0) > 0,
       }
@@ -255,13 +256,25 @@ export default function AdminProductsPage() {
     const { name, value, type } = e.target
     const checked = (e.target as HTMLInputElement).checked
     setForm(prev => {
-      // Only update the changed field, keep the rest stable
       return {
         ...prev,
-        [name]: type === 'checkbox' ? checked : value
+        [name]: type === 'checkbox' ? checked : value,
+        ...(name === 'category' ? { subcategory: '' } : {})
       }
     })
     if (name === 'imageUrl') setSelectedImageFile(null)
+  }
+
+  function toggleSize(size: string) {
+    setForm(prev => {
+      const currentSizes = prev.availableSizes || []
+      return {
+        ...prev,
+        availableSizes: currentSizes.includes(size)
+          ? currentSizes.filter(current => current !== size)
+          : [...currentSizes, size]
+      }
+    })
   }
 
   function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -278,7 +291,7 @@ export default function AdminProductsPage() {
   const filteredProducts = products.filter(product => {
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.description.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesCategory = filterCategory === 'all' || product.category.toLowerCase() === filterCategory
+    const matchesCategory = filterCategory === 'all' || getProductCategoryValue(product.category) === filterCategory
     return matchesSearch && matchesCategory
   })
 
@@ -443,7 +456,7 @@ export default function AdminProductsPage() {
                     required
                     title="Select product category"
                   >
-                    {CATEGORIES.map(cat => (
+                    {PRODUCT_CATEGORIES.map(cat => (
                       <option key={cat.value} value={cat.value}>
                         {cat.icon} {cat.label}
                       </option>
@@ -463,6 +476,40 @@ export default function AdminProductsPage() {
                   />
                 </div>
               </div>
+              {PRODUCT_CATEGORIES.find(cat => cat.value === form.category)?.subcategories.length ? (
+                <div className="form-group">
+                  <label><Tag size={14} /> Subcategory</label>
+                  <select
+                    name="subcategory"
+                    value={form.subcategory || ''}
+                    onChange={handleFormChange}
+                    required
+                    title="Select product subcategory"
+                  >
+                    <option value="">Select a subcategory</option>
+                    {PRODUCT_CATEGORIES.find(cat => cat.value === form.category)?.subcategories.map(subcategory => (
+                      <option key={subcategory.value} value={subcategory.value}>{subcategory.label}</option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              {form.category === 'clothing' && (
+                <fieldset className="form-group">
+                  <legend>Available Sizes</legend>
+                  <div className="product-size-options">
+                    {CLOTHING_SIZES.map(size => (
+                      <label key={size} className="checkbox-option">
+                        <input
+                          type="checkbox"
+                          checked={(form.availableSizes || []).includes(size)}
+                          onChange={() => toggleSize(size)}
+                        />
+                        <span>{size}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               <div className="form-checkboxes">
                 <label className="checkbox-option">
@@ -527,7 +574,7 @@ export default function AdminProductsPage() {
           <Filter size={18} />
           <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} title="Filter by category">
             <option value="all">All Categories</option>
-            {CATEGORIES.map(cat => (
+            {PRODUCT_CATEGORIES.map(cat => (
               <option key={cat.value} value={cat.value}>{cat.icon} {cat.label}</option>
             ))}
           </select>
@@ -566,13 +613,14 @@ export default function AdminProductsPage() {
               </div>
               <div className="product-details">
                 <div className="product-category">
-                  {CATEGORIES.find(c => c.value === product.category.toLowerCase())?.icon || '📦'} {product.category}
+                  {PRODUCT_CATEGORIES.find(c => c.value === getProductCategoryValue(product.category))?.icon || '📦'} {getProductCategoryLabel(product.category)}
+                  {product.subcategory ? ` · ${getProductSubcategoryLabel(product.category, product.subcategory)}` : ''}
                 </div>
                 <h3 className="product-name">{product.name}</h3>
                 <p className="product-desc">{product.description}</p>
                 <div className="product-pricing">
                   <span className="current-price">${product.price.toFixed(2)}</span>
-                  {product.originalPrice && (
+                  {product.originalPrice && product.originalPrice > product.price && (
                     <span className="original-price">${product.originalPrice.toFixed(2)}</span>
                   )}
                 </div>

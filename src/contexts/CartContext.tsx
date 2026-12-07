@@ -9,6 +9,7 @@ interface CartItem {
   price: number
   quantity: number
   image: string
+  size?: string
   marketplace?: {
     source: 'temu' | 'aliexpress' | 'local'
     url?: string
@@ -17,9 +18,9 @@ interface CartItem {
 
 interface CartContextType {
   items: CartItem[]
-  addItem: (item: Omit<CartItem, 'quantity'>) => void
-  removeItem: (id: string) => void
-  updateQuantity: (id: string, quantity: number) => void
+  addItem: (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => Promise<void>
+  removeItem: (id: string, size?: string) => void
+  updateQuantity: (id: string, quantity: number, size?: string) => void
   clearCart: () => void
   getTotalPrice: () => number
   getTotalItems: () => number
@@ -72,7 +73,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               name: item.name,
               price: item.price,
               image: item.image,
-              quantity: item.quantity
+              quantity: item.quantity,
+              size: item.size || undefined
             })))
           } else if (res.status === 401) {
             // Token expired or invalid, clear auth and fallback to localStorage
@@ -119,7 +121,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, isLoaded, isAuthenticated])
 
-  const addItem = async (newItem: Omit<CartItem, 'quantity'>) => {
+  const addItem = async (newItem: Omit<CartItem, 'quantity'> & { quantity?: number }) => {
+    const quantityToAdd = Math.max(1, Math.floor(newItem.quantity || 1))
     if (isAuthenticated) {
       // Add to API for authenticated users
       try {
@@ -132,21 +135,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           },
           body: JSON.stringify({
             productId: newItem.id,
-            quantity: 1
+            quantity: quantityToAdd,
+            size: newItem.size || ''
           })
         })
 
         // Update local state
         setItems(prev => {
-          const existingItem = prev.find(item => item.id === newItem.id)
+          const existingItem = prev.find(item => item.id === newItem.id && (item.size || '') === (newItem.size || ''))
           if (existingItem) {
             return prev.map(item =>
-              item.id === newItem.id
-                ? { ...item, quantity: item.quantity + 1 }
+              item.id === newItem.id && (item.size || '') === (newItem.size || '')
+                ? { ...item, quantity: item.quantity + quantityToAdd }
                 : item
             )
           }
-          return [...prev, { ...newItem, quantity: 1 }]
+          return [...prev, { ...newItem, quantity: quantityToAdd }]
         })
       } catch (error) {
         console.error('Failed to add item to cart API:', error)
@@ -154,24 +158,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } else {
       // Add to localStorage for guests
       setItems(prev => {
-        const existingItem = prev.find(item => item.id === newItem.id)
+        const existingItem = prev.find(item => item.id === newItem.id && (item.size || '') === (newItem.size || ''))
         if (existingItem) {
           return prev.map(item =>
-            item.id === newItem.id
-              ? { ...item, quantity: item.quantity + 1 }
+            item.id === newItem.id && (item.size || '') === (newItem.size || '')
+              ? { ...item, quantity: item.quantity + quantityToAdd }
               : item
           )
         }
-        return [...prev, { ...newItem, quantity: 1 }]
+        return [...prev, { ...newItem, quantity: quantityToAdd }]
       })
     }
   }
 
-  const removeItem = async (id: string) => {
+  const removeItem = async (id: string, size?: string) => {
     if (isAuthenticated) {
       try {
         const token = localStorage.getItem('token')
-        await fetch(`${API_URL}/api/cart/${id}`, {
+        await fetch(`${API_URL}/api/cart/${id}?size=${encodeURIComponent(size || '')}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${token}`
@@ -181,12 +185,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         console.error('Failed to remove item from cart API:', error)
       }
     }
-    setItems(prev => prev.filter(item => item.id !== id))
+    setItems(prev => prev.filter(item => item.id !== id || (item.size || '') !== (size || '')))
   }
 
-  const updateQuantity = async (id: string, quantity: number) => {
+  const updateQuantity = async (id: string, quantity: number, size?: string) => {
     if (quantity <= 0) {
-      removeItem(id)
+      removeItem(id, size)
       return
     }
 
@@ -199,7 +203,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify({ quantity })
+          body: JSON.stringify({ quantity, size: size || '' })
         })
       } catch (error) {
         console.error('Failed to update cart item API:', error)
@@ -208,7 +212,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
     setItems(prev =>
       prev.map(item =>
-        item.id === id ? { ...item, quantity } : item
+        item.id === id && (item.size || '') === (size || '') ? { ...item, quantity } : item
       )
     )
   }
@@ -261,7 +265,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           },
           body: JSON.stringify({
             productId: item.id,
-            quantity: item.quantity
+            quantity: item.quantity,
+            size: item.size || ''
           })
         })
       }
@@ -283,7 +288,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           name: item.name,
           price: item.price,
           image: item.image,
-          quantity: item.quantity
+          quantity: item.quantity,
+          size: item.size || undefined
         })))
       }
 

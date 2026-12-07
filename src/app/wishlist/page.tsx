@@ -61,6 +61,10 @@ export default function WishlistPage() {
   }
 
   const handleAddToCart = (item: any) => {
+    if (item.category?.toLowerCase() === 'clothing') {
+      router.push(`/products/${item.productId || item.id}`)
+      return
+    }
     addItem({
       id: item.productId || item.id,
       name: item.name,
@@ -208,7 +212,7 @@ export default function WishlistPage() {
                     
                     <div className="wishlist-item-price-row">
                       <span className="wishlist-item-price">{formatLocalPrice(item.price)}</span>
-                      {item.originalPrice && (
+                      {item.originalPrice && item.originalPrice > item.price && (
                         <span className="wishlist-item-original-price">
                           {formatLocalPrice(item.originalPrice)}
                         </span>
@@ -237,7 +241,7 @@ export default function WishlistPage() {
                       disabled={!item.inStock}
                     >
                       <ShoppingCart size={16} />
-                      Add to Cart
+                      {item.category?.toLowerCase() === 'clothing' ? 'Choose Size' : 'Add to Cart'}
                     </button>
                   </div>
                 </div>

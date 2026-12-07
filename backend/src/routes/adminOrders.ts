@@ -119,9 +119,11 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
       const prod = productMap[pid];
       const productImage = prod?.image || PLACEHOLDER_IMAGE;
       return {
+        productId: pid,
         productName: item.productName,
         quantity: item.quantity,
         price: item.price,
+        size: item.size || '',
         product: { 
           name: prod?.name || item.productName, 
           image: productImage 

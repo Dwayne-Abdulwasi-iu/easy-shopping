@@ -41,6 +41,7 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
           productName: item.productName,
           quantity: item.quantity,
           price: item.price,
+          size: item.size || '',
           unitPrice: item.price,
           image
         };
@@ -82,6 +83,15 @@ router.post('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
       console.error(`Product not found: ${item.productId}`);
       return res.status(400).json({ error: `Product not found: ${item.productId}` });
     }
+    const selectedSize = typeof item.size === 'string' ? item.size.trim() : '';
+    if (product.category.toLowerCase() === 'clothing' && product.availableSizes.length > 0) {
+      if (!selectedSize) {
+        return res.status(400).json({ error: `Select a size for ${product.name}` });
+      }
+      if (!product.availableSizes.includes(selectedSize)) {
+        return res.status(400).json({ error: `Size ${selectedSize} is not available for ${product.name}` });
+      }
+    }
 
     const itemTotal = product.price * item.quantity;
     totalAmount += itemTotal;
@@ -90,7 +100,8 @@ router.post('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
       product: product._id,
       productName: product.name,
       quantity: item.quantity,
-      price: product.price
+      price: product.price,
+      size: selectedSize
     });
   }
 
@@ -228,7 +239,8 @@ router.get('/:id', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
         productId: item.product.toString(),
         productName: item.productName,
         quantity: item.quantity,
-        price: item.price
+        price: item.price,
+        size: item.size || ''
       })),
       shippingAddress: order.shippingAddress,
       createdAt: order.createdAt

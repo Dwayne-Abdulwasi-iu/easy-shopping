@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from '@/contexts/ToastContext';
+import { CLOTHING_SIZES, PRODUCT_CATEGORIES } from '@/config/productCategories';
 import { 
   Package, 
   ImageIcon, 
@@ -20,6 +21,8 @@ interface ProductForm {
   price: string;
   originalPrice: string;
   category: string;
+  subcategory: string;
+  availableSizes: string[];
   stockQuantity: string;
   isActive: boolean;
   featured: boolean;
@@ -35,18 +38,6 @@ interface PreviewFile {
   type: 'image' | 'video';
 }
 
-const CATEGORIES = [
-  { value: "electronics", label: "Electronics", icon: "📱" },
-  { value: "clothing", label: "Clothing", icon: "📦" },
-  { value: "home", label: "Home & Garden", icon: "🏠" },
-  { value: "sports", label: "Sports", icon: "⚽" },
-  { value: "beauty", label: "Beauty", icon: "💄" },
-  { value: "books", label: "Books", icon: "📚" },
-  { value: "toys", label: "Toys", icon: "🧸" },
-  { value: "automotive", label: "Automotive", icon: "🚗" },
-  { value: "other", label: "Other", icon: "❓" },
-];
-
 export default function AddProductPage() {
   const toast = useToast();
   const router = useRouter();
@@ -60,6 +51,8 @@ export default function AddProductPage() {
     price: "",
     originalPrice: "",
     category: "electronics",
+    subcategory: "",
+    availableSizes: [],
     stockQuantity: "",
     isActive: true,
     featured: false,
@@ -75,8 +68,21 @@ export default function AddProductPage() {
       const checked = (e.target as HTMLInputElement).checked;
       setForm(prev => ({ ...prev, [name]: checked }));
     } else {
-      setForm(prev => ({ ...prev, [name]: value }));
+      setForm(prev => ({
+        ...prev,
+        [name]: value,
+        ...(name === 'category' ? { subcategory: '' } : {}),
+      }));
     }
+  };
+
+  const toggleSize = (size: string) => {
+    setForm(prev => ({
+      ...prev,
+      availableSizes: prev.availableSizes.includes(size)
+        ? prev.availableSizes.filter(current => current !== size)
+        : [...prev.availableSizes, size],
+    }));
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, fileType: 'images' | 'videos') => {
@@ -121,6 +127,14 @@ export default function AddProductPage() {
 
   async function handleAddProduct(e: React.FormEvent) {
     e.preventDefault();
+    if (form.category === 'clothing' && form.availableSizes.length === 0) {
+      toast.error('Select at least one available clothing size');
+      return;
+    }
+    if (form.originalPrice && Number(form.originalPrice) <= Number(form.price)) {
+      toast.error('Original price must be greater than the selling price');
+      return;
+    }
     setModalLoading(true);
 
     try {
@@ -130,8 +144,12 @@ export default function AddProductPage() {
       formData.append('name', form.productName);
       formData.append('description', form.description);
       formData.append('price', form.price);
-      formData.append('originalPrice', form.originalPrice);
+      if (form.originalPrice) formData.append('originalPrice', form.originalPrice);
       formData.append('category', form.category);
+      formData.append('subcategory', form.subcategory);
+      formData.append('availableSizes', JSON.stringify(
+        form.category === 'clothing' ? form.availableSizes : []
+      ));
       formData.append('stockQuantity', form.stockQuantity);
       formData.append('featured', String(form.featured));
       
@@ -359,13 +377,47 @@ export default function AddProductPage() {
                   required
                   title="Select product category"
                 >
-                  {CATEGORIES.map((cat) => (
+                  {PRODUCT_CATEGORIES.map((cat) => (
                     <option key={cat.value} value={cat.value}>
                       {cat.icon} {cat.label}
                     </option>
                   ))}
                 </select>
               </div>
+              {PRODUCT_CATEGORIES.find(cat => cat.value === form.category)?.subcategories.length ? (
+                <div className="form-group">
+                  <label><Tag size={14} /> Subcategory</label>
+                  <select
+                    name="subcategory"
+                    value={form.subcategory}
+                    onChange={handleFormChange}
+                    required
+                    title="Select product subcategory"
+                  >
+                    <option value="">Select a subcategory</option>
+                    {PRODUCT_CATEGORIES.find(cat => cat.value === form.category)?.subcategories.map(subcategory => (
+                      <option key={subcategory.value} value={subcategory.value}>{subcategory.label}</option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              {form.category === 'clothing' && (
+                <fieldset className="form-group">
+                  <legend>Available Sizes</legend>
+                  <div className="product-size-options">
+                    {CLOTHING_SIZES.map(size => (
+                      <label key={size} className="checkbox-option">
+                        <input
+                          type="checkbox"
+                          checked={form.availableSizes.includes(size)}
+                          onChange={() => toggleSize(size)}
+                        />
+                        <span>{size}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
               <div className="form-group">
                 <label>Stock Quantity</label>
                 <input

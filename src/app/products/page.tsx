@@ -8,6 +8,7 @@ import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWishlist } from '@/contexts/WishlistContext'
 import MobileNav from '@/components/MobileNav'
+import { getProductCategoryLabel, getProductCategoryValue, getProductFilterValue, getProductSubcategoryLabel, PRODUCT_CATEGORIES } from '@/config/productCategories'
 
 interface Product {
   id: string
@@ -17,6 +18,8 @@ interface Product {
   originalPrice?: number
   imageUrl: string
   category: string
+  subcategory?: string
+  availableSizes?: string[]
   isActive: boolean
   inStock: boolean
   stockQuantity: number
@@ -44,21 +47,10 @@ function ProductsContent() {
 
   const [showMobileFilters, setShowMobileFilters] = useState(false)
 
-  const allCategories = [
-    'phones',
-    'laptops',
-    'tablets',
-    'accessories',
-    'fashion',
-    'home',
-    'electronics',
-    'toys',
-    'beauty',
-    'sports',
-    'other',
-    ...Array.from(new Set(products.map(p => p.category))).filter(Boolean)
-  ]
-  const categories = Array.from(new Set(allCategories))
+  const categories = Array.from(new Set([
+    ...PRODUCT_CATEGORIES.map(category => category.value),
+    ...products.map(product => product.subcategory || '').filter(Boolean)
+  ]))
 
   useEffect(() => {
     loadProducts()
@@ -69,7 +61,7 @@ function ProductsContent() {
   useEffect(() => {
     const categoryParam = searchParams.get('category')
     if (categoryParam) {
-      setSelectedCategory(categoryParam)
+      setSelectedCategory(getProductFilterValue(categoryParam))
     }
   }, [searchParams])
 
@@ -115,6 +107,10 @@ function ProductsContent() {
   }
 
   const handleAddToCart = (product: Product) => {
+    if (product.category.toLowerCase() === 'clothing' && product.availableSizes?.length) {
+      window.location.href = `/products/${product.id}`
+      return
+    }
     addItem({
       id: product.id,
       name: product.name,
@@ -142,7 +138,9 @@ function ProductsContent() {
     const matchesSearch =
       product.name.toLowerCase().includes(search.toLowerCase()) ||
       product.description.toLowerCase().includes(search.toLowerCase())
-    const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory
+    const matchesCategory = selectedCategory === 'all' ||
+      getProductCategoryValue(product.category) === selectedCategory.toLowerCase() ||
+      product.subcategory?.toLowerCase() === selectedCategory.toLowerCase()
     return matchesSearch && matchesCategory
   })
 
@@ -260,7 +258,7 @@ function ProductsContent() {
                   className={`mobile-category-btn ${selectedCategory === cat ? 'active' : ''}`}
                   onClick={() => { setSelectedCategory(cat); setShowMobileFilters(false); }}
                 >
-                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                  {getProductCategoryLabel(cat)}
                 </button>
               ))}
             </div>
@@ -286,7 +284,7 @@ function ProductsContent() {
                         className={`category-btn-fancy ${selectedCategory === cat ? 'active' : ''}`}
                         onClick={() => setSelectedCategory(cat)}
                       >
-                        {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                        {getProductCategoryLabel(cat)}
                       </button>
                     </li>
                   ))}
@@ -322,7 +320,7 @@ function ProductsContent() {
                         <div className="product-overlay">
                           <span className="view-details-btn">View Details</span>
                         </div>
-                        {product.originalPrice && (
+                        {product.originalPrice && product.originalPrice > product.price && (
                           <div className="product-sale-badge">Sale</div>
                         )}
                       </Link>
@@ -334,7 +332,11 @@ function ProductsContent() {
                         <Heart size={20} fill={isInWishlist(product.id) ? '#ef4444' : 'none'} />
                       </button>
                       <div className="product-info">
-                        <span className="product-category">{product.category}</span>
+                        <span className="product-category">
+                          {product.subcategory
+                            ? getProductSubcategoryLabel(product.category, product.subcategory)
+                            : getProductCategoryLabel(product.category)}
+                        </span>
                         <Link href={`/products/${product.id}`} className="product-name-link">
                           <h3 className="product-name">{product.name}</h3>
                         </Link>
@@ -342,7 +344,7 @@ function ProductsContent() {
                         <div className="product-price-row">
                           <div className="price-group">
                             <span className="product-price">{formatLocalPrice(product.price)}</span>
-                            {product.originalPrice && (
+                            {product.originalPrice && product.originalPrice > product.price && (
                               <span className="product-original-price">{formatLocalPrice(product.originalPrice)}</span>
                             )}
                           </div>
@@ -362,7 +364,7 @@ function ProductsContent() {
                             onClick={() => handleAddToCart(product)}
                             disabled={!product.inStock}
                           >
-                            <ShoppingCart size={16} /> Add to Cart
+                            <ShoppingCart size={16} /> {product.category.toLowerCase() === 'clothing' && product.availableSizes?.length ? 'Choose Size' : 'Add to Cart'}
                           </button>
                         </div>
                       </div>

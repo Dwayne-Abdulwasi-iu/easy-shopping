@@ -5,6 +5,7 @@ export interface IOrderItem {
   productName: string;
   quantity: number;
   price: number;
+  size?: string;
 }
 
 // Supplier fulfillment tracking
@@ -68,6 +69,10 @@ const orderItemSchema = new Schema<IOrderItem>({
     type: Number,
     required: true,
     min: 0
+  },
+  size: {
+    type: String,
+    default: ''
   }
 }, { _id: false });
 

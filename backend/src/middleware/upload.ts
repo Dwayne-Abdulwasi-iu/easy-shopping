@@ -92,7 +92,10 @@ const fileFilter = (req: any, file: any, cb: any) => {
   if (file.mimetype.startsWith('image/') || file.mimetype.startsWith('video/')) {
     // Additional checks for specific formats
     const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    const allowedVideoTypes = ['video/mp4', 'video/webm', 'video/ogg', 'video/avi', 'video/mov'];
+    const allowedVideoTypes = [
+      'video/mp4', 'video/webm', 'video/ogg', 'video/avi', 'video/mov',
+      'video/x-msvideo', 'video/quicktime'
+    ];
     
     if (allowedImageTypes.includes(file.mimetype) || allowedVideoTypes.includes(file.mimetype)) {
       cb(null, true);

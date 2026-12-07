@@ -24,6 +24,7 @@ interface OrderItem {
   productName: string
   quantity: number
   price: number
+  size?: string
   productId?: string
   product?: {
     id?: string
@@ -400,6 +401,7 @@ export default function AdminOrdersPage() {
                             <div className="item-name">{item.productName}</div>
                             <div className="item-meta">
                               Qty: {item.quantity} × ${item.price?.toFixed(2)} = <strong>${(item.quantity * item.price).toFixed(2)}</strong>
+                              {item.size && <span> · Size: {item.size}</span>}
                             </div>
                           </div>
                           

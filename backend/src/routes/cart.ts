@@ -34,7 +34,8 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
         name: product.name || 'Unknown Product',
         price: product.price || 0,
         image: product.image || '',
-        quantity: item.quantity
+        quantity: item.quantity,
+        size: item.size || ''
       };
     });
 
@@ -48,6 +49,7 @@ router.get('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
 router.post('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
   const { productId, quantity = 1 } = req.body;
+  const size = typeof req.body.size === 'string' ? req.body.size.trim() : '';
 
   // Guests should use localStorage, return success for API compatibility
   if (!userId) {
@@ -59,6 +61,12 @@ router.post('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   if (!product) {
     return res.status(404).json({ error: 'Product not found' });
   }
+  if (product.category.toLowerCase() === 'clothing' && product.availableSizes.length > 0 && !size) {
+    return res.status(400).json({ error: 'Select a clothing size before adding this item to your cart' });
+  }
+  if (size && !product.availableSizes.includes(size)) {
+    return res.status(400).json({ error: 'Selected size is not available for this product' });
+  }
 
   // Find or create cart
   let cart = await Cart.findOne({ user: userId });
@@ -68,13 +76,13 @@ router.post('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
 
   // Check if item already in cart
   const existingItemIndex = cart.items.findIndex(
-    item => item.product.toString() === productId
+    item => item.product.toString() === productId && (item.size || '') === size
   );
 
   if (existingItemIndex > -1) {
     cart.items[existingItemIndex].quantity += quantity;
   } else {
-    cart.items.push({ product: productId, quantity });
+    cart.items.push({ product: productId, quantity, size });
   }
 
   await cart.save();
@@ -93,6 +101,7 @@ router.put('/:productId', asyncHandler(async (req: AuthenticatedRequest, res: an
   const userId = req.user?.id;
   const { productId } = req.params;
   const { quantity } = req.body;
+  const size = typeof req.body.size === 'string' ? req.body.size.trim() : '';
 
   // Guests should use localStorage, return success for API compatibility
   if (!userId) {
@@ -105,7 +114,7 @@ router.put('/:productId', asyncHandler(async (req: AuthenticatedRequest, res: an
   }
 
   const itemIndex = cart.items.findIndex(
-    item => item.product.toString() === productId
+    item => item.product.toString() === productId && (item.size || '') === size
   );
 
   if (itemIndex === -1) {
@@ -127,6 +136,7 @@ router.put('/:productId', asyncHandler(async (req: AuthenticatedRequest, res: an
 router.delete('/:productId', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
   const userId = req.user?.id;
   const { productId } = req.params;
+  const size = typeof req.query.size === 'string' ? req.query.size.trim() : '';
 
   // Guests should use localStorage, return success for API compatibility
   if (!userId) {
@@ -139,7 +149,7 @@ router.delete('/:productId', asyncHandler(async (req: AuthenticatedRequest, res:
   }
 
   cart.items = cart.items.filter(
-    item => item.product.toString() !== productId
+    item => item.product.toString() !== productId || (item.size || '') !== size
   );
 
   await cart.save();
