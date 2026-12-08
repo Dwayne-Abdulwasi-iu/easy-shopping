@@ -3,9 +3,14 @@ import { Product } from '../models/Product';
 import { asyncHandler } from '../middleware/errorHandler';
 
 const router = Router();
+const getCollectionLimit = (requested: unknown) => {
+  const limit = Math.floor(Number(requested));
+  return Number.isFinite(limit) && limit > 0 ? Math.min(limit, 500) : 8;
+};
 
 // Get featured products (refreshed weekly with newest first)
 router.get('/featured', asyncHandler(async (req: any, res: any) => {
+  const limit = getCollectionLimit(req.query.limit);
   const oneWeekAgo = new Date();
   oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
   
@@ -15,16 +20,16 @@ router.get('/featured', asyncHandler(async (req: any, res: any) => {
     createdAt: { $gte: oneWeekAgo }
   })
     .sort({ createdAt: -1 })
-    .limit(8);
+    .limit(limit);
   
   // If not enough recent products, fill with older featured products
-  if (recentProducts.length < 8) {
+  if (recentProducts.length < limit) {
     const olderProducts = await Product.find({
       featured: true,
       createdAt: { $lt: oneWeekAgo }
     })
       .sort({ createdAt: -1 })
-      .limit(8 - recentProducts.length);
+      .limit(limit - recentProducts.length);
     
     const products = [...recentProducts, ...olderProducts];
     return res.json(products);
@@ -35,9 +40,7 @@ router.get('/featured', asyncHandler(async (req: any, res: any) => {
 
 // Get trending products (refreshed weekly with recent activity prioritized)
 router.get('/trending', asyncHandler(async (req: any, res: any) => {
-  const oneWeekAgo = new Date();
-  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-  
+  const limit = getCollectionLimit(req.query.limit);
   // Combine recent products with high activity
   const products = await Product.find({})
     .sort({ 
@@ -45,19 +48,20 @@ router.get('/trending', asyncHandler(async (req: any, res: any) => {
       views: -1,      // Then by views
       purchases: -1   // Then by purchases
     })
-    .limit(8);
+    .limit(limit);
 
   res.json(products);
 }));
 
 // Get deals/discounted products (refreshed weekly with newest deals first)
 router.get('/deals', asyncHandler(async (req: any, res: any) => {
+  const limit = getCollectionLimit(req.query.limit);
   const products = await Product.find({
     originalPrice: { $exists: true, $gt: 0 },
     $expr: { $gt: ['$originalPrice', '$price'] }
   })
     .sort({ createdAt: -1 })  // Newest deals first
-    .limit(8);
+    .limit(limit);
 
   res.json(products);
 }));
@@ -87,27 +91,15 @@ router.get('/categories', asyncHandler(async (req: any, res: any) => {
 
 // Get new arrivals (products from last 30 days, refreshed weekly)
 router.get('/new-arrivals', asyncHandler(async (req: any, res: any) => {
+  const limit = getCollectionLimit(req.query.limit);
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
   
-  // Get products from last 30 days
   const recentProducts = await Product.find({
     createdAt: { $gte: thirtyDaysAgo }
   })
     .sort({ createdAt: -1 })
-    .limit(8);
-  
-  // If not enough recent products, fill with older products
-  if (recentProducts.length < 8) {
-    const olderProducts = await Product.find({
-      createdAt: { $lt: thirtyDaysAgo }
-    })
-      .sort({ createdAt: -1 })
-      .limit(8 - recentProducts.length);
-    
-    const products = [...recentProducts, ...olderProducts];
-    return res.json(products);
-  }
+    .limit(limit);
   
   res.json(recentProducts);
 }));

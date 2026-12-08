@@ -327,7 +327,7 @@ export default function HomePage() {
               <h2 className="section-title-lg">Featured Products</h2>
               <p className="section-subtitle">Hand-picked just for you</p>
             </div>
-            <Link href="/products" className="btn btn-outline btn-icon">
+            <Link href="/products?collection=featured" className="btn btn-outline btn-icon">
               See All <ChevronRight size={18} />
             </Link>
           </div>
@@ -378,7 +378,7 @@ export default function HomePage() {
               </div>
               <p className="section-subtitle">What's hot right now</p>
             </div>
-            <Link href="/products" className="btn btn-outline btn-icon">
+            <Link href="/products?collection=trending" className="btn btn-outline btn-icon">
               See All <ChevronRight size={18} />
             </Link>
           </div>
@@ -426,7 +426,7 @@ export default function HomePage() {
               </div>
               <p className="section-subtitle">Limited time offers</p>
             </div>
-            <Link href="/products" className="btn btn-outline btn-icon">
+            <Link href="/products?collection=deals" className="btn btn-outline btn-icon">
               See All <ChevronRight size={18} />
             </Link>
           </div>
@@ -481,7 +481,7 @@ export default function HomePage() {
               </div>
               <p className="section-subtitle">Fresh products just added</p>
             </div>
-            <Link href="/products" className="btn btn-outline btn-icon">
+            <Link href="/products?collection=new-arrivals" className="btn btn-outline btn-icon">
               See All <ChevronRight size={18} />
             </Link>
           </div>
@@ -632,7 +632,7 @@ export default function HomePage() {
             <div className="footer-links">
               <h4>Shop</h4>
               <Link href="/products">All Products</Link>
-              <Link href="/products?deals=true">Deals</Link>
+              <Link href="/products?collection=deals">Deals</Link>
               <Link href="/designs">Designs</Link>
               <Link href="/wishlist">Wishlist</Link>
             </div>

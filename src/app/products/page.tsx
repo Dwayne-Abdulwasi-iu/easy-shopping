@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ShoppingBag, ArrowLeft, ExternalLink, Search, Star, ShoppingCart, Sparkles, Heart, Filter } from 'lucide-react'
+import { ShoppingBag, ArrowLeft, ExternalLink, Search, Star, ShoppingCart, Sparkles, Heart, Filter, ChevronDown } from 'lucide-react'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWishlist } from '@/contexts/WishlistContext'
@@ -25,6 +25,30 @@ interface Product {
   stockQuantity: number
   marketplaceLink?: string
   marketplaceName?: 'temu' | 'aliexpress' | 'other'
+  featured?: boolean
+  createdAt?: string
+  views?: number
+  purchases?: number
+}
+
+interface ApiProduct extends Omit<Product, 'id' | 'imageUrl' | 'stockQuantity' | 'inStock' | 'isActive'> {
+  id?: string
+  _id?: string
+  imageUrl?: string
+  image?: string
+  stockQuantity?: number
+  stock?: number
+  inStock?: boolean
+  isActive?: boolean
+}
+
+type ProductCollection = 'featured' | 'trending' | 'deals' | 'new-arrivals'
+
+const COLLECTION_DETAILS: Record<ProductCollection, { title: string; subtitle: string; endpoint: string }> = {
+  featured: { title: 'Featured Products', subtitle: 'Hand-picked just for you', endpoint: 'featured' },
+  trending: { title: 'Trending Now', subtitle: "What's hot right now", endpoint: 'trending' },
+  deals: { title: 'Hot Deals', subtitle: 'Limited time offers', endpoint: 'deals' },
+  'new-arrivals': { title: 'New Arrivals', subtitle: 'Fresh products just added', endpoint: 'new-arrivals' },
 }
 
 interface CurrencyInfo {
@@ -43,25 +67,38 @@ function ProductsContent() {
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
   const [currencyInfo, setCurrencyInfo] = useState<CurrencyInfo>({ userCurrency: 'USD', rate: 1, symbol: '$' })
 
   const [showMobileFilters, setShowMobileFilters] = useState(false)
 
   const categories = Array.from(new Set([
     ...PRODUCT_CATEGORIES.map(category => category.value),
-    ...products.map(product => product.subcategory || '').filter(Boolean)
+    ...products
+      .map(product => getProductCategoryValue(product.category))
+      .filter(category => !PRODUCT_CATEGORIES.some(option => option.value === category))
   ]))
 
+  const collectionParam = searchParams.get('collection')
+  const collection = collectionParam && Object.prototype.hasOwnProperty.call(COLLECTION_DETAILS, collectionParam)
+    ? collectionParam as ProductCollection
+    : null
+
   useEffect(() => {
-    loadProducts()
+    loadProducts(collection)
     fetchCurrencyInfo()
-  }, [])
+  }, [collection])
 
   // Set category from URL params
   useEffect(() => {
     const categoryParam = searchParams.get('category')
     if (categoryParam) {
-      setSelectedCategory(getProductFilterValue(categoryParam))
+      const filterValue = getProductFilterValue(categoryParam)
+      setSelectedCategory(filterValue)
+      setExpandedCategory(getProductCategoryValue(filterValue))
+    } else {
+      setSelectedCategory('all')
+      setExpandedCategory(null)
     }
   }, [searchParams])
 
@@ -92,12 +129,27 @@ function ProductsContent() {
     return `${currencyInfo.symbol}${localPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   }
 
-  const loadProducts = async () => {
+  const loadProducts = async (selectedCollection: ProductCollection | null) => {
+    setIsLoading(true)
     try {
-      const response = await fetch('/api/products')
+      const endpoint = selectedCollection
+        ? `/api/home/${COLLECTION_DETAILS[selectedCollection].endpoint}?limit=500`
+        : '/api/products'
+      const response = await fetch(endpoint)
       if (response.ok) {
         const data = await response.json()
-        setProducts(data.products || [])
+        const productList: ApiProduct[] = Array.isArray(data) ? data : data.products || []
+        setProducts(productList.map(product => {
+          const stock = Number(product.stockQuantity ?? product.stock ?? 0)
+          return {
+            ...product,
+            id: String(product.id ?? product._id ?? ''),
+            imageUrl: product.imageUrl ?? product.image ?? '',
+            stockQuantity: stock,
+            inStock: product.inStock ?? stock > 0,
+            isActive: product.isActive ?? true,
+          }
+        }))
       }
     } catch (error) {
       console.error('Failed to load products:', error)
@@ -140,9 +192,14 @@ function ProductsContent() {
       product.description.toLowerCase().includes(search.toLowerCase())
     const matchesCategory = selectedCategory === 'all' ||
       getProductCategoryValue(product.category) === selectedCategory.toLowerCase() ||
+      product.category.toLowerCase() === selectedCategory.toLowerCase() ||
       product.subcategory?.toLowerCase() === selectedCategory.toLowerCase()
     return matchesSearch && matchesCategory
   })
+  const pageTitle = collection ? COLLECTION_DETAILS[collection].title : 'Our Products'
+  const pageSubtitle = collection
+    ? COLLECTION_DETAILS[collection].subtitle
+    : 'Discover amazing deals from top marketplaces worldwide'
 
   if (isLoading) {
     return (
@@ -225,8 +282,8 @@ function ProductsContent() {
             <div className="hero-badge">
               <Sparkles size={16} /> <span>Premium Collection</span>
             </div>
-            <h1 className="products-hero-title">Our <span className="gradient-text">Products</span></h1>
-            <p className="products-hero-subtitle">Discover amazing deals from top marketplaces worldwide</p>
+            <h1 className="products-hero-title">{pageTitle}</h1>
+            <p className="products-hero-subtitle">{pageSubtitle}</p>
           </div>
         </div>
       </section>
@@ -248,18 +305,41 @@ function ProductsContent() {
             <div className="mobile-categories">
               <button
                 className={`mobile-category-btn ${selectedCategory === 'all' ? 'active' : ''}`}
-                onClick={() => { setSelectedCategory('all'); setShowMobileFilters(false); }}
+                onClick={() => { setSelectedCategory('all'); setExpandedCategory(null); setShowMobileFilters(false); }}
               >
                 All
               </button>
               {categories.map(cat => (
-                <button
-                  key={cat}
-                  className={`mobile-category-btn ${selectedCategory === cat ? 'active' : ''}`}
-                  onClick={() => { setSelectedCategory(cat); setShowMobileFilters(false); }}
-                >
-                  {getProductCategoryLabel(cat)}
-                </button>
+                <div className="mobile-category-group" key={cat}>
+                  <button
+                    className={`mobile-category-btn ${selectedCategory === cat ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedCategory(cat)
+                      setExpandedCategory(expandedCategory === cat ? null : cat)
+                    }}
+                  >
+                    {getProductCategoryLabel(cat)}
+                    {!!PRODUCT_CATEGORIES.find(category => category.value === cat)?.subcategories.length && (
+                      <ChevronDown size={14} className={expandedCategory === cat ? 'subcategory-chevron expanded' : 'subcategory-chevron'} />
+                    )}
+                  </button>
+                  {expandedCategory === cat && (
+                    <div className="mobile-subcategory-list">
+                      {PRODUCT_CATEGORIES.find(category => category.value === cat)?.subcategories.map(subcategory => (
+                        <button
+                          key={subcategory.value}
+                          className={`mobile-category-btn mobile-subcategory-btn ${selectedCategory === subcategory.value ? 'active' : ''}`}
+                          onClick={() => {
+                            setSelectedCategory(subcategory.value)
+                            setShowMobileFilters(false)
+                          }}
+                        >
+                          {subcategory.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           )}
@@ -273,7 +353,7 @@ function ProductsContent() {
                   <li>
                     <button
                       className={`category-btn-fancy ${selectedCategory === 'all' ? 'active' : ''}`}
-                      onClick={() => setSelectedCategory('all')}
+                      onClick={() => { setSelectedCategory('all'); setExpandedCategory(null) }}
                     >
                       All Products
                     </button>
@@ -282,10 +362,30 @@ function ProductsContent() {
                     <li key={cat}>
                       <button
                         className={`category-btn-fancy ${selectedCategory === cat ? 'active' : ''}`}
-                        onClick={() => setSelectedCategory(cat)}
+                        onClick={() => {
+                          setSelectedCategory(cat)
+                          setExpandedCategory(expandedCategory === cat ? null : cat)
+                        }}
                       >
                         {getProductCategoryLabel(cat)}
+                        {!!PRODUCT_CATEGORIES.find(category => category.value === cat)?.subcategories.length && (
+                          <ChevronDown size={15} className={expandedCategory === cat ? 'subcategory-chevron expanded' : 'subcategory-chevron'} />
+                        )}
                       </button>
+                      {expandedCategory === cat && !!PRODUCT_CATEGORIES.find(category => category.value === cat)?.subcategories.length && (
+                        <ul className="subcategory-list">
+                          {PRODUCT_CATEGORIES.find(category => category.value === cat)?.subcategories.map(subcategory => (
+                            <li key={subcategory.value}>
+                              <button
+                                className={`subcategory-btn ${selectedCategory === subcategory.value ? 'active' : ''}`}
+                                onClick={() => setSelectedCategory(subcategory.value)}
+                              >
+                                {subcategory.label}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -308,7 +408,8 @@ function ProductsContent() {
 
               {/* Results Count */}
               <div className="results-count">
-                Showing <span>{filteredProducts.length}</span> products
+                Showing <span>{filteredProducts.length}</span> {filteredProducts.length === 1 ? 'product' : 'products'}
+                {collection && <> in <span>{pageTitle}</span></>}
               </div>
 
               {filteredProducts.length > 0 ? (
