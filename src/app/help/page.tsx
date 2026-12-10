@@ -105,7 +105,7 @@ const helpCategories: HelpCategory[] = [
         </ul>
         <h4>Security Information</h4>
         <p>All payments are processed through PCI-DSS compliant payment gateways. We use industry-standard SSL encryption to protect your financial information. We never store your complete credit card details on our servers.</p>
-        <p><strong>Currency:</strong> Prices continue to display in USD for shipping countries outside Nigeria and display in NGN for Nigeria. Paystack processes payments in NGN after the order total is converted at checkout. Your card issuer may apply its own conversion or fees.</p>`
+        <p><strong>Currency:</strong> Prices continue to display in USD for shipping countries outside Nigeria and display in NGN for Nigeria. Paystack and Flutterwave process payments in NGN after the order total is converted at checkout. Your card issuer may apply its own conversion or fees.</p>`
       },
       {
         title: 'How refunds work',

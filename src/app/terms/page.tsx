@@ -72,7 +72,7 @@ export default function TermsOfServicePage() {
                 </ul>
 
                 <h3>Pricing</h3>
-                <p>Prices are shown in USD for reference. Checkouts for Nigerian shipping addresses display prices in NGN; checkouts for other countries continue to display prices in USD. Paystack processes payments in NGN after the order total is converted at checkout. Your card issuer may apply its own conversion or fees. Prices are subject to change without notice, and we are not responsible for typographical errors.</p>
+                <p>Prices are shown in USD for reference. Checkouts for Nigerian shipping addresses display prices in NGN; checkouts for other countries continue to display prices in USD. Paystack and Flutterwave process payments in NGN after the order total is converted at checkout. Your card issuer may apply its own conversion or fees. Prices are subject to change without notice, and we are not responsible for typographical errors.</p>
               </div>
             </section>
 
@@ -196,7 +196,7 @@ export default function TermsOfServicePage() {
               </div>
               <div className="section-content">
                 <p>Your privacy is important to us. Our collection and use of personal information is governed by our Privacy Policy, which is incorporated into these Terms by reference.</p>
-                <p><Link href="/privacy">Read our Privacy Policy</Link> for details about the information we collect and Paystack payment processing.</p>
+                <p><Link href="/privacy">Read our Privacy Policy</Link> for details about the information we collect and payment processing through Paystack and Flutterwave.</p>
               </div>
             </section>
 

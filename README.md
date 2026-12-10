@@ -5,7 +5,7 @@ A comprehensive e-commerce platform for African countries with multiple payment 
 ## Features
 - 🌍 African country restrictions
 - 👨‍💼 Admin dashboard with user location tracking  
-- 💳 Multiple payment gateways (PayPal, Paystack, Stripe, etc.)
+- 💳 Multiple payment gateways (PayPal, Paystack, Flutterwave)
 - 🛒 Marketplace integration (Temu/AliExpress links)
 - 📧 Email verification system
 - 🔐 JWT authentication
@@ -24,6 +24,8 @@ A comprehensive e-commerce platform for African countries with multiple payment 
 - /api/orders/* - Order management  
 - /api/admin/* - Admin dashboard
 - /api/payments/* - Payment gateways
+
+Flutterwave checkout uses the backend-only `FLUTTERWAVE_SECRET_KEY` environment variable. Add it to the Render backend service's Environment settings; no Flutterwave public key is needed. Flutterwave transactions are initialized and verified in NGN.
 
 Built with Next.js, Express, TypeScript, and Tailwind CSS.
 

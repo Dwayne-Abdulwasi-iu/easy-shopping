@@ -39,6 +39,8 @@ export interface IOrder extends Document {
   paymentMethod: string;
   paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
   paymentReference?: string;
+  paymentAmount?: number;
+  paymentCurrency?: string;
   // Fulfillment/Arbitrage fields
   fulfillmentStatus: 'unfulfilled' | 'ordered' | 'shipped' | 'delivered' | 'issue';
   supplierOrder?: ISupplierOrder;
@@ -120,6 +122,14 @@ const orderSchema = new Schema<IOrder>({
     default: 'pending'
   },
   paymentReference: {
+    type: String,
+    default: null
+  },
+  paymentAmount: {
+    type: Number,
+    default: null
+  },
+  paymentCurrency: {
     type: String,
     default: null
   },

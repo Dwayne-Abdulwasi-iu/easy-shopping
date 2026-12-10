@@ -195,7 +195,7 @@ const startServer = async () => {
       console.log('📊 Environment: ' + (process.env.NODE_ENV || 'development'));
       console.log('🌍 Frontend URL: ' + process.env.FRONTEND_URL);
       console.log('🛡️  African countries blocked');
-      console.log('💳 Payment gateways: PayPal, Paystack, Stripe, Amazon Pay, Authorize.Net');
+      console.log('💳 Payment gateways: PayPal, Paystack, Flutterwave');
       console.log('📦 MongoDB connected');
     });
   } catch (error) {

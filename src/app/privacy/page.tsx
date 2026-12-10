@@ -23,7 +23,7 @@ export default function PrivacyPolicyPage() {
           <div className="terms-intro">
             <p>
               This policy explains what information Easy Shopping uses when you browse, create an account,
-              place an order, or contact support. It also explains how Paystack processes payments.
+              place an order, or contact support. It also explains how our payment providers process payments.
             </p>
           </div>
 
@@ -58,11 +58,11 @@ export default function PrivacyPolicyPage() {
             <section className="terms-section">
               <div className="section-header">
                 <CreditCard size={24} />
-                <h2>Paystack and Payments</h2>
+                <h2>Payment Providers</h2>
               </div>
               <div className="section-content">
-                <p>When you choose Paystack, you are redirected to Paystack to complete payment. Paystack processes the transaction in NGN and returns transaction information to us, such as the payment reference, amount, currency, and status, so we can associate payment with your order.</p>
-                <p>Card details are entered on Paystack&apos;s payment page. Easy Shopping does not request or store your full card number or card security code in this checkout flow. Paystack&apos;s handling of payment information is also subject to its own privacy policy and terms.</p>
+                <p>When you choose Paystack or Flutterwave, you are redirected to that provider to complete payment. Those integrations process transactions in NGN and return transaction information such as the payment reference, amount, currency, and status so we can associate the payment with your order.</p>
+                <p>Card and payment details are entered on the selected provider&apos;s payment page. Easy Shopping does not request or store your full card number or card security code in this checkout flow. The provider&apos;s handling of payment information is also subject to its own privacy policy and terms.</p>
               </div>
             </section>
 
@@ -74,7 +74,7 @@ export default function PrivacyPolicyPage() {
               <div className="section-content">
                 <p>We share only information needed to complete the relevant service:</p>
                 <ul>
-                  <li>With Paystack to initiate and verify a payment</li>
+                  <li>With Paystack or Flutterwave to initiate and verify a payment</li>
                   <li>With suppliers, marketplaces, delivery providers, or carriers when needed to fulfill and deliver an order</li>
                   <li>With service providers that help host, maintain, and secure the website</li>
                   <li>When required by law or to protect customers, the site, and our legal rights</li>

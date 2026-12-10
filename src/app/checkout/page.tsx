@@ -15,6 +15,9 @@ interface PaymentConfig {
     publicKey: string | null
     enabled: boolean
   }
+  flutterwave: {
+    enabled: boolean
+  }
   paypal: {
     clientId: string | null
     enabled: boolean
@@ -100,7 +103,12 @@ function CheckoutContent() {
   useEffect(() => {
     fetch('/api/payments/config')
       .then(res => res.json())
-      .then(data => setPaymentConfig(data))
+      .then((data: PaymentConfig) => {
+        setPaymentConfig(data)
+        if (!data.paystack?.enabled && data.flutterwave?.enabled) {
+          setPaymentMethod('flutterwave')
+        }
+      })
       .catch(err => console.error('Failed to load payment config:', err))
   }, [])
 
@@ -110,6 +118,9 @@ function CheckoutContent() {
     const reference = searchParams.get('reference')
     const success = searchParams.get('success')
     const paypalOrderId = searchParams.get('token')
+    const flutterwaveTransactionId = searchParams.get('transaction_id')
+    const flutterwaveReference = searchParams.get('tx_ref')
+    const flutterwaveStatus = searchParams.get('status')
 
     if (verify === 'paystack' && reference) {
       verifyPaystackPayment(reference)
@@ -118,6 +129,16 @@ function CheckoutContent() {
     } else if (verify === 'paypal' && searchParams.get('cancelled') === 'true') {
       setPaymentError('Payment was cancelled')
       setStep('payment')
+    } else if (verify === 'flutterwave') {
+      if (flutterwaveStatus && flutterwaveStatus !== 'successful') {
+        setPaymentError('Flutterwave payment was not completed')
+        setStep('payment')
+      } else if (flutterwaveTransactionId && flutterwaveReference) {
+        verifyFlutterwavePayment(flutterwaveTransactionId, flutterwaveReference)
+      } else if (flutterwaveStatus === 'successful') {
+        setPaymentError('Flutterwave did not return transaction details')
+        setStep('payment')
+      }
     }
   }, [searchParams])
 
@@ -330,6 +351,71 @@ function CheckoutContent() {
     }
   }
 
+  async function processFlutterwavePayment() {
+    if (!isAddressValid()) {
+      toast.warning('Please fill in all shipping details')
+      return
+    }
+
+    setStep('processing')
+    setPaymentError(null)
+    const token = localStorage.getItem('token')
+
+    try {
+      const order = await createOrder()
+      setOrderId(order.id)
+
+      const res = await fetch('/api/payments/flutterwave/initialize', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          orderId: order.id,
+          callbackUrl: `${window.location.origin}/checkout?verify=flutterwave`
+        })
+      })
+      const data = await res.json()
+
+      if (data.success && data.paymentLink) {
+        window.location.href = data.paymentLink
+      } else {
+        throw new Error(data.error || 'Failed to initialize Flutterwave payment')
+      }
+    } catch (error: any) {
+      console.error('Flutterwave error:', error)
+      setPaymentError(error.message || 'Flutterwave payment initialization failed')
+      setStep('payment')
+    }
+  }
+
+  async function verifyFlutterwavePayment(transactionId: string, reference: string) {
+    setStep('processing')
+    const token = localStorage.getItem('token')
+
+    try {
+      const res = await fetch(
+        `/api/payments/flutterwave/verify/${encodeURIComponent(transactionId)}?tx_ref=${encodeURIComponent(reference)}`,
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+      )
+      const data = await res.json()
+
+      if (data.success) {
+        setOrderId(data.orderId)
+        clearCart()
+        setStep('complete')
+      } else {
+        setPaymentError(data.error || 'Flutterwave payment verification failed')
+        setStep('payment')
+      }
+    } catch (error) {
+      console.error('Flutterwave verification error:', error)
+      setPaymentError('Failed to verify Flutterwave payment')
+      setStep('payment')
+    }
+  }
+
   // ============================================
   // PAYPAL PAYMENT
   // ============================================
@@ -405,47 +491,20 @@ function CheckoutContent() {
     }
   }
 
-  // ============================================
-  // CARD PAYMENT (Demo)
-  // ============================================
-  async function processCardPayment() {
-    if (!isAddressValid()) {
-      toast.warning('Please fill in all shipping details')
-      return
-    }
-
-    setStep('processing')
-    setPaymentError(null)
-
-    try {
-      const order = await createOrder()
-      setOrderId(order.id)
-      
-      // Simulate card processing delay
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      
-      clearCart()
-      setStep('complete')
-    } catch (error: any) {
-      setPaymentError(error.message || 'Card payment failed')
-      setStep('payment')
-    }
-  }
-
   // Handle payment based on selected method
   function handlePayment() {
     switch (paymentMethod) {
       case 'paystack':
         processPaystackPayment()
         break
+      case 'flutterwave':
+        processFlutterwavePayment()
+        break
       case 'paypal':
         processPayPalPayment()
         break
-      case 'card':
-        processCardPayment()
-        break
       default:
-        processCardPayment()
+        setPaymentError('Please choose an available payment method')
     }
   }
 
@@ -738,6 +797,23 @@ function CheckoutContent() {
                 </label>
               )}
 
+              {paymentConfig?.flutterwave?.enabled && (
+                <label className={`payment-option ${paymentMethod === 'flutterwave' ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="flutterwave"
+                    checked={paymentMethod === 'flutterwave'}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                  />
+                  <div className="payment-logo flutterwave-logo">Flutterwave</div>
+                  <div className="payment-info">
+                    <span className="payment-name">Flutterwave</span>
+                    <span className="payment-desc">Card and local payment options</span>
+                  </div>
+                </label>
+              )}
+
               {/* PayPal Option */}
               {paymentConfig?.paypal?.enabled && (
                 <label className={`payment-option ${paymentMethod === 'paypal' ? 'selected' : ''}`}>
@@ -761,23 +837,6 @@ function CheckoutContent() {
                 </label>
               )}
 
-              {/* Credit Card Option */}
-              <label className={`payment-option ${paymentMethod === 'card' ? 'selected' : ''}`}>
-                <input 
-                  type="radio" 
-                  name="paymentMethod" 
-                  value="card" 
-                  checked={paymentMethod === 'card'}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                />
-                <div className="payment-logo card-logo">
-                  <CreditCard size={24} />
-                </div>
-                <div className="payment-info">
-                  <span className="payment-name">Credit/Debit Card</span>
-                  <span className="payment-desc">Visa, Mastercard, Amex</span>
-                </div>
-              </label>
             </div>
 
             <div className="order-summary-box">
@@ -800,12 +859,16 @@ function CheckoutContent() {
             </div>
 
             <button 
-              className={`btn-primary btn-full btn-pay ${paymentMethod === 'paystack' ? 'btn-paystack' : ''} ${paymentMethod === 'paypal' ? 'btn-paypal' : ''}`}
+              className={`btn-primary btn-full btn-pay ${paymentMethod === 'paystack' ? 'btn-paystack' : ''} ${paymentMethod === 'flutterwave' ? 'btn-flutterwave' : ''} ${paymentMethod === 'paypal' ? 'btn-paypal' : ''}`}
               onClick={handlePayment}
               disabled={
                 !isAddressValid() ||
                 (paymentMethod === 'paystack' && (
                   !paymentConfig?.paystack?.enabled ||
+                  (isNigerianCheckout && (currencyRateLoading || !currencyInfo || !!currencyRateError))
+                )) ||
+                (paymentMethod === 'flutterwave' && (
+                  !paymentConfig?.flutterwave?.enabled ||
                   (isNigerianCheckout && (currencyRateLoading || !currencyInfo || !!currencyRateError))
                 ))
               }
@@ -815,12 +878,20 @@ function CheckoutContent() {
                   ? `💳 Pay ${formatLocalPrice(getTotalPrice())} with Paystack`
                   : '💳 Paystack is unavailable'
               )}
+              {paymentMethod === 'flutterwave' && (
+                paymentConfig?.flutterwave?.enabled
+                  ? `💳 Pay ${formatLocalPrice(getTotalPrice())} with Flutterwave`
+                  : '💳 Flutterwave is unavailable'
+              )}
               {paymentMethod === 'paypal' && '🅿️ Pay with PayPal'}
-              {paymentMethod === 'card' && `Pay ${formatLocalPrice(getTotalPrice())}`}
             </button>
 
             <p className="secure-payment-note">
-              🔒 Paystack securely processes your payment. Your card details are entered on Paystack.
+              🔒 {paymentMethod === 'flutterwave'
+                ? 'Flutterwave securely processes your payment. Your payment details are entered on Flutterwave.'
+                : paymentMethod === 'paypal'
+                  ? 'PayPal securely processes your payment.'
+                  : 'Paystack securely processes your payment. Your card details are entered on Paystack.'}
             </p>
           </div>
         )}
@@ -855,8 +926,8 @@ function CheckoutContent() {
                 <span>Payment Method</span>
                 <span className="payment-method-name">
                   {paymentMethod === 'paystack' && 'Paystack'}
+                  {paymentMethod === 'flutterwave' && 'Flutterwave'}
                   {paymentMethod === 'paypal' && 'PayPal'}
-                  {paymentMethod === 'card' && 'Credit Card'}
                 </span>
               </div>
               <div className="confirmation-row">
@@ -943,6 +1014,15 @@ function CheckoutContent() {
         }
         .btn-paystack {
           background: linear-gradient(135deg, #00C3F7, #0099cc) !important;
+        }
+        .flutterwave-logo {
+          color: #f5a623;
+          font-size: 13px;
+          font-weight: 700;
+        }
+        .btn-flutterwave {
+          background: linear-gradient(135deg, #f5a623, #f7c156) !important;
+          color: #1f2937 !important;
         }
         .btn-paypal {
           background: linear-gradient(135deg, #003087, #009cde) !important;

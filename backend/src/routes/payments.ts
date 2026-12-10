@@ -354,6 +354,200 @@ router.post('/webhooks/paystack', asyncHandler(async (req: any, res: any) => {
   res.status(200).json({ message: 'Webhook received' });
 }));
 
+// ============================================
+// FLUTTERWAVE INTEGRATION
+// ============================================
+
+interface FlutterwaveResponse<T> {
+  status: string;
+  message?: string;
+  data: T;
+}
+
+function requestFlutterwave<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  secretKey: string,
+  body?: Record<string, unknown>
+): Promise<FlutterwaveResponse<T>> {
+  return new Promise((resolve, reject) => {
+    const request = https.request({
+      hostname: 'api.flutterwave.com',
+      port: 443,
+      path,
+      method,
+      headers: {
+        Authorization: `Bearer ${secretKey}`,
+        'Content-Type': 'application/json'
+      }
+    }, (response) => {
+      let data = '';
+      response.on('data', (chunk) => {
+        data += chunk;
+      });
+      response.on('end', () => {
+        let parsed: FlutterwaveResponse<T>;
+        try {
+          parsed = JSON.parse(data) as FlutterwaveResponse<T>;
+        } catch {
+          reject(new Error('Failed to parse Flutterwave response'));
+          return;
+        }
+
+        if (
+          !response.statusCode ||
+          response.statusCode < 200 ||
+          response.statusCode >= 300 ||
+          parsed.status !== 'success'
+        ) {
+          reject(new Error(parsed.message || 'Flutterwave request failed'));
+          return;
+        }
+
+        resolve(parsed);
+      });
+    });
+
+    request.on('error', reject);
+    request.setTimeout(15000, () => {
+      request.destroy(new Error('Flutterwave request timed out'));
+    });
+    if (body) {
+      request.write(JSON.stringify(body));
+    }
+    request.end();
+  });
+}
+
+router.post('/flutterwave/initialize', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
+  const { orderId, callbackUrl } = req.body;
+  const secretKey = process.env.FLUTTERWAVE_SECRET_KEY;
+
+  if (!orderId) {
+    return res.status(400).json({ error: 'Order ID is required' });
+  }
+  if (!secretKey) {
+    return res.status(503).json({ error: 'Flutterwave is not configured' });
+  }
+
+  const order = await Order.findOne({ _id: orderId, user: req.user?.id });
+  if (!order) {
+    return res.status(404).json({ error: 'Order not found' });
+  }
+  if (order.paymentStatus === 'paid') {
+    return res.status(409).json({ error: 'Order has already been paid' });
+  }
+
+  const amount = Number(order.total);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return res.status(400).json({ error: 'Order total must be greater than zero' });
+  }
+
+  const currency = 'NGN';
+  const convertedAmount = Number((await convertCurrency(amount, 'USD', currency)).toFixed(2));
+  const reference = `FLW_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
+  const redirectUrl = callbackUrl || `${process.env.FRONTEND_URL || 'http://localhost:3000'}/checkout?verify=flutterwave`;
+
+  order.paymentReference = reference;
+  order.paymentAmount = convertedAmount;
+  order.paymentCurrency = currency;
+  await order.save();
+
+  let response: FlutterwaveResponse<{ link?: string }>;
+  try {
+    response = await requestFlutterwave('POST', '/v3/payments', secretKey, {
+      tx_ref: reference,
+      amount: convertedAmount.toFixed(2),
+      currency,
+      redirect_url: redirectUrl,
+      customer: {
+        email: req.user?.email
+      },
+      meta: {
+        orderId: order._id.toString(),
+        userId: req.user?.id
+      },
+      customizations: {
+        title: 'Easy Shopping',
+        description: `Payment for order ${order._id}`
+      }
+    });
+  } catch (error) {
+    console.error('Flutterwave initialization failed:', error);
+    return res.status(502).json({ error: 'Flutterwave payment initialization failed' });
+  }
+
+  if (!response.data?.link) {
+    return res.status(502).json({ error: 'Flutterwave did not return a payment link' });
+  }
+
+  return res.json({
+    success: true,
+    paymentLink: response.data.link
+  });
+}));
+
+router.get('/flutterwave/verify/:transactionId', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
+  const { transactionId } = req.params;
+  const reference = typeof req.query.tx_ref === 'string' ? req.query.tx_ref : '';
+  const secretKey = process.env.FLUTTERWAVE_SECRET_KEY;
+
+  if (!/^\d+$/.test(transactionId) || !reference) {
+    return res.status(400).json({ error: 'A valid transaction ID and reference are required' });
+  }
+  if (!secretKey) {
+    return res.status(503).json({ error: 'Flutterwave is not configured' });
+  }
+
+  const order = await Order.findOne({
+    user: req.user?.id,
+    paymentReference: reference,
+    paymentCurrency: 'NGN'
+  });
+  const expectedAmount = order?.paymentAmount;
+  if (!order || typeof expectedAmount !== 'number' || !Number.isFinite(expectedAmount)) {
+    return res.status(404).json({ error: 'Payment order not found' });
+  }
+
+  let response: FlutterwaveResponse<{
+    status?: string;
+    tx_ref?: string;
+    currency?: string;
+    amount?: number;
+  }>;
+  try {
+    response = await requestFlutterwave(
+      'GET',
+      `/v3/transactions/${encodeURIComponent(transactionId)}/verify`,
+      secretKey
+    );
+  } catch (error) {
+    console.error('Flutterwave verification failed:', error);
+    return res.status(502).json({ error: 'Flutterwave payment verification failed' });
+  }
+
+  const transaction = response.data;
+  const receivedAmount = Number(transaction?.amount);
+  if (
+    transaction?.status !== 'successful' ||
+    transaction.tx_ref !== reference ||
+    transaction.currency !== order.paymentCurrency ||
+    !Number.isFinite(receivedAmount) ||
+    Math.round(receivedAmount * 100) !== Math.round(expectedAmount * 100)
+  ) {
+    return res.status(400).json({ success: false, error: 'Payment verification failed' });
+  }
+
+  order.paymentStatus = 'paid';
+  await order.save();
+
+  return res.json({
+    success: true,
+    orderId: order._id.toString(),
+    message: 'Payment verified successfully'
+  });
+}));
+
 
 // ============================================
 // PAYPAL INTEGRATION
@@ -610,6 +804,9 @@ router.get('/config', (req: any, res: any) => {
     paystack: {
       publicKey: process.env.PAYSTACK_PUBLIC_KEY || null,
       enabled: !!process.env.PAYSTACK_SECRET_KEY
+    },
+    flutterwave: {
+      enabled: !!process.env.FLUTTERWAVE_SECRET_KEY
     },
     paypal: {
       clientId: process.env.PAYPAL_CLIENT_ID || null,
