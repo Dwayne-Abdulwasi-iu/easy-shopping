@@ -16,7 +16,7 @@ export default function TermsOfServicePage() {
           <div className="terms-title-section">
             <FileText size={48} className="terms-icon" />
             <h1>Terms of Service</h1>
-            <p className="last-updated">Last updated: December 9, 2025</p>
+            <p className="last-updated">Last updated: December 10, 2026</p>
           </div>
         </div>
       </header>
@@ -72,7 +72,7 @@ export default function TermsOfServicePage() {
                 </ul>
 
                 <h3>Pricing</h3>
-                <p>All prices are displayed in USD and are subject to change without notice. We are not responsible for typographical errors in pricing.</p>
+                <p>Prices are shown in USD for reference. Checkouts for Nigerian shipping addresses display prices in NGN; checkouts for other countries continue to display prices in USD. Paystack processes payments in NGN after the order total is converted at checkout. Your card issuer may apply its own conversion or fees. Prices are subject to change without notice, and we are not responsible for typographical errors.</p>
               </div>
             </section>
 
@@ -127,7 +127,7 @@ export default function TermsOfServicePage() {
                   <li>Refunds will be processed to the original payment method</li>
                   <li>Shipping costs for returns may be the customer's responsibility</li>
                 </ul>
-                <p>To initiate a return, please contact our customer support team.</p>
+                <p>To initiate a return, email <a href="mailto:easyshoppingfm@gmail.com">easyshoppingfm@gmail.com</a> with your order number and reason for return. Our support team will provide the next steps.</p>
               </div>
             </section>
 
@@ -196,7 +196,7 @@ export default function TermsOfServicePage() {
               </div>
               <div className="section-content">
                 <p>Your privacy is important to us. Our collection and use of personal information is governed by our Privacy Policy, which is incorporated into these Terms by reference.</p>
-                <p>By using Easy Shopping, you consent to the collection and use of your information as described in our Privacy Policy.</p>
+                <p><Link href="/privacy">Read our Privacy Policy</Link> for details about the information we collect and Paystack payment processing.</p>
               </div>
             </section>
 
@@ -233,9 +233,7 @@ export default function TermsOfServicePage() {
               <div className="section-content">
                 <p>If you have any questions about these Terms of Service, please contact us:</p>
                 <div className="contact-info">
-                  <p><strong>Email:</strong> legal@easyshopping.com</p>
-                  <p><strong>Phone:</strong> 1-800-EASY-SHOP</p>
-                  <p><strong>Address:</strong> 123 Commerce Street, Shopping City, SC 12345</p>
+                  <p><strong>Customer support:</strong> <a href="mailto:easyshoppingfm@gmail.com">easyshoppingfm@gmail.com</a></p>
                 </div>
                 <div className="contact-links">
                   <Link href="/contact" className="btn btn-primary">
@@ -266,6 +264,7 @@ export default function TermsOfServicePage() {
             <Link href="/privacy">Privacy Policy</Link>
             <Link href="/terms">Terms of Service</Link>
             <Link href="/contact">Contact Us</Link>
+            <a href="mailto:easyshoppingfm@gmail.com">easyshoppingfm@gmail.com</a>
           </div>
         </div>
       </footer>

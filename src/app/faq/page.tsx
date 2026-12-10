@@ -151,7 +151,7 @@ const faqData: FAQCategory[] = [
       },
       {
         question: 'Is my personal information safe?',
-        answer: 'Yes, we take data privacy seriously. Your personal information is encrypted and stored securely. We never sell your data to third parties. We only share necessary information with marketplaces to fulfill your orders. Review our Privacy Policy for full details.'
+        answer: 'We use account and order information to provide the service. Necessary details may be shared with Paystack to process payments and with suppliers or delivery providers to fulfill orders. Read the Privacy Policy at /privacy for details.'
       }
     ]
   }

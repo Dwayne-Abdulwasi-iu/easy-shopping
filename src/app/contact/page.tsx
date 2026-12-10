@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Mail, Phone, MapPin, Clock, Send, MessageSquare, Headphones, CheckCircle } from 'lucide-react'
+import { ArrowLeft, Mail, MapPin, Clock, Send, MessageSquare, Headphones, CheckCircle } from 'lucide-react'
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -101,19 +101,8 @@ export default function ContactPage() {
                 </div>
                 <div className="method-details">
                   <h3>Email Us</h3>
-                  <p>support@easyshopping.com</p>
+                  <p><a href="mailto:easyshoppingfm@gmail.com">easyshoppingfm@gmail.com</a></p>
                   <span className="method-note">We reply within 24 hours</span>
-                </div>
-              </div>
-
-              <div className="contact-method">
-                <div className="method-icon">
-                  <Phone size={24} />
-                </div>
-                <div className="method-details">
-                  <h3>Call Us</h3>
-                  <p>+1 (800) 123-4567</p>
-                  <span className="method-note">Mon-Fri, 9am-6pm EST</span>
                 </div>
               </div>
 

@@ -23,9 +23,7 @@ interface PaymentConfig {
 }
 
 interface CurrencyInfo {
-  userCurrency: string
-  rate: number
-  symbol: string
+  paystackRate: number
 }
 
 interface SavedAddress {
@@ -50,7 +48,9 @@ function CheckoutContent() {
   const [step, setStep] = useState<'cart' | 'payment' | 'processing' | 'complete'>('cart')
   const [orderId, setOrderId] = useState<string | null>(null)
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null)
-  const [currencyInfo, setCurrencyInfo] = useState<CurrencyInfo>({ userCurrency: 'USD', rate: 1, symbol: '$' })
+  const [currencyInfo, setCurrencyInfo] = useState<CurrencyInfo | null>(null)
+  const [currencyRateLoading, setCurrencyRateLoading] = useState(false)
+  const [currencyRateError, setCurrencyRateError] = useState<string | null>(null)
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([])
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
   const [useNewAddress, setUseNewAddress] = useState(false)
@@ -104,30 +104,6 @@ function CheckoutContent() {
       .catch(err => console.error('Failed to load payment config:', err))
   }, [])
 
-  // Fetch currency info when country changes
-  useEffect(() => {
-    if (shippingAddress.country) {
-      fetch(`/api/payments/exchange-rates?country=${shippingAddress.country}`)
-        .then(res => res.json())
-        .then(data => setCurrencyInfo({
-          userCurrency: data.userCurrency,
-          rate: data.rate,
-          symbol: data.symbol
-        }))
-        .catch(err => console.error('Failed to load currency info:', err))
-    }
-  }, [shippingAddress.country])
-
-  // Get price in local currency
-  const getLocalPrice = (usdPrice: number) => {
-    return usdPrice * currencyInfo.rate
-  }
-
-  const formatLocalPrice = (usdPrice: number) => {
-    const localPrice = getLocalPrice(usdPrice)
-    return `${currencyInfo.symbol}${localPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }
-
   // Handle payment verification from redirects
   useEffect(() => {
     const verify = searchParams.get('verify')
@@ -168,6 +144,73 @@ function CheckoutContent() {
     }
     
     return null
+  }
+
+  const selectedCountry = useNewAddress || !selectedAddressId
+    ? shippingAddress.country
+    : savedAddresses.find(address => address._id === selectedAddressId)?.country || ''
+
+  const isNigerianCheckout = selectedCountry.toUpperCase() === 'NG'
+
+  // Only fetch a conversion rate for Nigerian checkout display. International display prices stay in USD.
+  useEffect(() => {
+    if (!isNigerianCheckout) {
+      setCurrencyInfo(null)
+      setCurrencyRateError(null)
+      setCurrencyRateLoading(false)
+      return
+    }
+
+    const controller = new AbortController()
+    setCurrencyInfo(null)
+    setCurrencyRateLoading(true)
+    setCurrencyRateError(null)
+
+    fetch(`/api/payments/exchange-rates?country=${encodeURIComponent(selectedCountry)}`, {
+      signal: controller.signal
+    })
+      .then(async response => {
+        const data = await response.json()
+        if (!response.ok) {
+          throw new Error(data.error || 'Unable to load current exchange rates')
+        }
+        if (
+          typeof data.paystackRate !== 'number' || !Number.isFinite(data.paystackRate) || data.paystackRate <= 0 ||
+          data.paystackCurrency !== 'NGN'
+        ) {
+          throw new Error('Current NGN payment conversion is unavailable')
+        }
+        setCurrencyInfo({
+          paystackRate: data.paystackRate
+        })
+      })
+      .catch(error => {
+        if (error.name !== 'AbortError') {
+          setCurrencyInfo(null)
+          setCurrencyRateError(error.message || 'Unable to load current exchange rates')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setCurrencyRateLoading(false)
+        }
+      })
+
+    return () => controller.abort()
+  }, [isNigerianCheckout, selectedCountry])
+
+  const formatUsdPrice = (usdPrice: number) =>
+    `$${usdPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+  const formatLocalPrice = (usdPrice: number) => {
+    if (!isNigerianCheckout) return formatUsdPrice(usdPrice)
+    if (!currencyInfo) return currencyRateLoading ? 'Loading NGN amount…' : 'NGN amount unavailable'
+    return formatNgnPrice(usdPrice)
+  }
+
+  const formatNgnPrice = (usdPrice: number) => {
+    const ngnAmount = usdPrice * (currencyInfo?.paystackRate || 0)
+    return `₦${ngnAmount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   }
 
   const isAddressValid = () => {
@@ -243,9 +286,6 @@ function CheckoutContent() {
         },
         body: JSON.stringify({
           email: user?.email,
-          amount: getTotalPrice(), // Always send USD base price
-          currency: 'USD',
-          country: shippingAddress.country, // User's country for currency conversion
           orderId: order.id,
           callbackUrl: `${window.location.origin}/checkout?verify=paystack`
         })
@@ -751,23 +791,36 @@ function CheckoutContent() {
                 ))}
               </div>
               <div className="summary-total">
-                <span>Total to Pay</span>
+                <span>Total ({isNigerianCheckout ? 'NGN' : 'USD'})</span>
                 <span className="total-amount">{formatLocalPrice(getTotalPrice())}</span>
               </div>
+              {isNigerianCheckout && currencyRateError && (
+                <p className="payment-error" role="alert">{currencyRateError}</p>
+              )}
             </div>
 
             <button 
               className={`btn-primary btn-full btn-pay ${paymentMethod === 'paystack' ? 'btn-paystack' : ''} ${paymentMethod === 'paypal' ? 'btn-paypal' : ''}`}
               onClick={handlePayment}
-              disabled={!isAddressValid()}
+              disabled={
+                !isAddressValid() ||
+                (paymentMethod === 'paystack' && (
+                  !paymentConfig?.paystack?.enabled ||
+                  (isNigerianCheckout && (currencyRateLoading || !currencyInfo || !!currencyRateError))
+                ))
+              }
             >
-              {paymentMethod === 'paystack' && `💳 Pay ${formatLocalPrice(getTotalPrice())} with Paystack`}
+              {paymentMethod === 'paystack' && (
+                paymentConfig?.paystack?.enabled
+                  ? `💳 Pay ${formatLocalPrice(getTotalPrice())} with Paystack`
+                  : '💳 Paystack is unavailable'
+              )}
               {paymentMethod === 'paypal' && '🅿️ Pay with PayPal'}
               {paymentMethod === 'card' && `Pay ${formatLocalPrice(getTotalPrice())}`}
             </button>
 
             <p className="secure-payment-note">
-              🔒 Your payment information is secure and encrypted
+              🔒 Paystack securely processes your payment. Your card details are entered on Paystack.
             </p>
           </div>
         )}

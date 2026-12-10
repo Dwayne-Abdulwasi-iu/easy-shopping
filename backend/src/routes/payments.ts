@@ -34,9 +34,6 @@ const CURRENCY_SYMBOLS: { [key: string]: string } = {
   'INR': '₹', 'JPY': '¥', 'CNY': '¥', 'AED': 'د.إ', 'BRL': 'R$'
 };
 
-// Paystack supported currencies (NGN is primary, GHS, ZAR, KES available)
-const PAYSTACK_CURRENCIES = ['NGN', 'GHS', 'ZAR', 'KES', 'USD'];
-
 // Exchange rates cache
 let exchangeRatesCache: { [key: string]: number } = {};
 let ratesFetchTime = 0;
@@ -91,8 +88,11 @@ async function convertCurrency(amount: number, fromCurrency: string, toCurrency:
   if (fromCurrency === toCurrency) return amount;
   
   const rates = await getExchangeRates();
-  const fromRate = rates[fromCurrency] || 1;
-  const toRate = rates[toCurrency] || 1;
+  const fromRate = rates[fromCurrency];
+  const toRate = rates[toCurrency];
+  if (!Number.isFinite(fromRate) || fromRate <= 0 || !Number.isFinite(toRate) || toRate <= 0) {
+    throw new Error(`Exchange rate unavailable for ${fromCurrency} to ${toCurrency}`);
+  }
   
   // Convert to USD first, then to target currency
   const amountInUSD = amount / fromRate;
@@ -102,16 +102,6 @@ async function convertCurrency(amount: number, fromCurrency: string, toCurrency:
 // Get currency for country
 function getCurrencyForCountry(countryCode: string): string {
   return COUNTRY_CURRENCY_MAP[countryCode?.toUpperCase()] || 'USD';
-}
-
-// Get best Paystack currency for user's country
-function getPaystackCurrency(countryCode: string): string {
-  const userCurrency = getCurrencyForCountry(countryCode);
-  if (PAYSTACK_CURRENCIES.includes(userCurrency)) {
-    return userCurrency;
-  }
-  // Default to NGN for unsupported currencies
-  return 'NGN';
 }
 
 // ============================================
@@ -124,7 +114,11 @@ router.get('/exchange-rates', asyncHandler(async (req: any, res: any) => {
   
   const rates = await getExchangeRates();
   const userCurrency = getCurrencyForCountry(country);
-  const rate = rates[userCurrency] || 1;
+  const rate = rates[userCurrency];
+  const paystackRate = rates.NGN;
+  if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(paystackRate) || paystackRate <= 0) {
+    return res.status(503).json({ error: 'Exchange rates are temporarily unavailable' });
+  }
   
   res.json({
     baseCurrency,
@@ -132,7 +126,8 @@ router.get('/exchange-rates', asyncHandler(async (req: any, res: any) => {
     userCountry: country,
     rate,
     symbol: CURRENCY_SYMBOLS[userCurrency] || userCurrency,
-    paystackCurrency: getPaystackCurrency(country),
+    paystackCurrency: 'NGN',
+    paystackRate,
     supportedCurrencies: Object.keys(CURRENCY_SYMBOLS)
   });
 }));
@@ -143,10 +138,10 @@ router.get('/exchange-rates', asyncHandler(async (req: any, res: any) => {
 
 // Initialize Paystack payment (requires authentication)
 router.post('/paystack/initialize', authenticateToken, asyncHandler(async (req: AuthenticatedRequest, res: any) => {
-  const { email, amount, orderId, callbackUrl, currency = 'USD', country = 'NG' } = req.body;
+  const { email, orderId, callbackUrl } = req.body;
   
-  if (!email || !amount) {
-    return res.status(400).json({ error: 'Email and amount are required' });
+  if (!email || !orderId) {
+    return res.status(400).json({ error: 'Email and order ID are required' });
   }
 
   const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
@@ -155,15 +150,22 @@ router.post('/paystack/initialize', authenticateToken, asyncHandler(async (req: 
     return res.status(500).json({ error: 'Paystack not configured' });
   }
 
-  // Determine the best currency for Paystack based on user's country
-  const paystackCurrency = getPaystackCurrency(country);
+  const order = await Order.findOne({ _id: orderId, user: req.user?.id });
+  if (!order) {
+    return res.status(404).json({ error: 'Order not found' });
+  }
+  const amount = Number(order.total);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return res.status(400).json({ error: 'Order total must be greater than zero' });
+  }
   
-  // Convert from base currency (USD) to Paystack currency
+  const paystackCurrency = 'NGN';
+  const currency = 'USD';
   const convertedAmount = await convertCurrency(amount, currency, paystackCurrency);
   
   // Get the exchange rate for reference
   const rates = await getExchangeRates();
-  const exchangeRate = rates[paystackCurrency] || 1;
+  const exchangeRate = rates[paystackCurrency];
 
   // Convert to smallest unit (kobo for NGN, pesewas for GHS, cents for others)
   const amountInSmallestUnit = Math.round(convertedAmount * 100);

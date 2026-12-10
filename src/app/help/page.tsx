@@ -105,7 +105,7 @@ const helpCategories: HelpCategory[] = [
         </ul>
         <h4>Security Information</h4>
         <p>All payments are processed through PCI-DSS compliant payment gateways. We use industry-standard SSL encryption to protect your financial information. We never store your complete credit card details on our servers.</p>
-        <p><strong>Currency:</strong> All prices are displayed in USD. Your bank will convert charges to your local currency at their current exchange rate.</p>`
+        <p><strong>Currency:</strong> Prices continue to display in USD for shipping countries outside Nigeria and display in NGN for Nigeria. Paystack processes payments in NGN after the order total is converted at checkout. Your card issuer may apply its own conversion or fees.</p>`
       },
       {
         title: 'How refunds work',
@@ -262,7 +262,7 @@ const helpCategories: HelpCategory[] = [
         content: `<h3>Our Return Policy</h3>
         <p>We want you to be completely satisfied with your purchase. Here's our return policy:</p>
         <h4>Return Window</h4>
-        <p>You can return most items within <strong>30 days</strong> of delivery for a full refund.</p>
+        <p>You can return most items within <strong>30 days</strong> of delivery for a full refund. Return eligibility may also depend on the supplier's policy.</p>
         <h4>Conditions for Return</h4>
         <ul>
           <li>Item must be unused and in original condition</li>
@@ -282,7 +282,8 @@ const helpCategories: HelpCategory[] = [
         <ul>
           <li><strong>Defective/Wrong item:</strong> We cover return shipping</li>
           <li><strong>Change of mind:</strong> Customer pays return shipping</li>
-        </ul>`
+        </ul>
+        <p>For return help, email <a href="mailto:easyshoppingfm@gmail.com">easyshoppingfm@gmail.com</a> with your order number and reason for return.</p>`
       },
       {
         title: 'How to initiate a return',
@@ -299,7 +300,8 @@ const helpCategories: HelpCategory[] = [
           <li>Upload photos if the item is damaged/defective</li>
         </ol>
         <h4>Step 2: Wait for Approval</h4>
-        <p>Our team will review your request within 24-48 hours. You'll receive an email with:</p>
+        <p>Email <a href="mailto:easyshoppingfm@gmail.com">easyshoppingfm@gmail.com</a> with your order number and reason for return. Our team will reply with the next steps. If a return request option is available in your account, you may also submit it from your order history.</p>
+        <p>You'll receive an email with:</p>
         <ul>
           <li>Return authorization number</li>
           <li>Return shipping label (if applicable)</li>

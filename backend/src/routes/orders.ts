@@ -122,7 +122,7 @@ router.post('/', asyncHandler(async (req: AuthenticatedRequest, res: any) => {
       phone: shippingAddress?.phone || ''
     },
     paymentMethod: paymentMethod || 'card',
-    paymentStatus: 'paid'
+    paymentStatus: 'pending'
   });
 
   await newOrder.save();

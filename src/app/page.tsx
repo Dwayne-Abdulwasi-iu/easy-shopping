@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { 
   ShoppingBag, Globe, Sparkles, Truck, Shield, Star, ChevronRight, 
   ArrowRight, TrendingUp, Percent, Package, Users, Heart, Search,
-  Mail, Phone, MapPin, Facebook, Twitter, Instagram, Clock, CheckCircle,
+  Mail, MapPin, Facebook, Twitter, Instagram, Clock, CheckCircle,
   Laptop, Smartphone, Shirt, Home, Dumbbell, BookOpen, Palette, Watch,
   Headphones, Monitor, Gift, Camera
 } from 'lucide-react'
@@ -649,16 +649,13 @@ export default function HomePage() {
               <Link href="/contact">Contact Us</Link>
               <Link href="/faq">FAQs</Link>
               <Link href="/terms">Terms of Service</Link>
+              <Link href="/privacy">Privacy Policy</Link>
             </div>
             <div className="footer-contact">
               <h4>Contact</h4>
               <div className="contact-item">
                 <Mail size={16} />
-                <span>support@easyshopping.com</span>
-              </div>
-              <div className="contact-item">
-                <Phone size={16} />
-                <span>+1 (555) 123-4567</span>
+                <a href="mailto:easyshoppingfm@gmail.com">easyshoppingfm@gmail.com</a>
               </div>
               <div className="contact-item">
                 <MapPin size={16} />
@@ -669,11 +666,11 @@ export default function HomePage() {
           <div className="footer-bottom">
             <div>&copy; 2025 Easy Shopping. All rights reserved.</div>
             <div className="footer-bottom-links">
-              <Link href="/terms">Privacy Policy</Link>
+              <Link href="/privacy">Privacy Policy</Link>
               <span>•</span>
               <Link href="/terms">Terms of Service</Link>
               <span>•</span>
-              <Link href="/terms">Cookie Policy</Link>
+              <Link href="/privacy#browser-storage">Browser Storage</Link>
             </div>
           </div>
         </div>
