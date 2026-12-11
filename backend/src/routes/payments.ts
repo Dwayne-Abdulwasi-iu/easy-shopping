@@ -175,6 +175,7 @@ router.post('/paystack/initialize', authenticateToken, asyncHandler(async (req: 
     email,
     amount: amountInSmallestUnit,
     currency: paystackCurrency,
+    channels: ['card'],
     reference,
     callback_url: callbackUrl || `${process.env.FRONTEND_URL}/checkout?verify=paystack&reference=${reference}`,
     metadata: {

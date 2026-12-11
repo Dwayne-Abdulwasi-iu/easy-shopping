@@ -792,7 +792,7 @@ function CheckoutContent() {
                   </div>
                   <div className="payment-info">
                     <span className="payment-name">Paystack</span>
-                    <span className="payment-desc">Card, Bank Transfer, USSD</span>
+                    <span className="payment-desc">Pay securely by card</span>
                   </div>
                 </label>
               )}
